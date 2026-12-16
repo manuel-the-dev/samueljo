@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SamuelJo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Zilla+Slab:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">SamuelJo</span><span class="tag">Wer zuerst alles aufgedeckt hat, beendet das Spiel</span></div>
+  <div class="status"><span id="turnInfo"></span><span id="turnDot" class="dot"></span>
+    <button id="btnMenu" class="ghost">Menü</button></div>
+</header>
+
+<main class="layout">
+  <section class="table" id="table">
+    <div id="opponents" class="opponents"></div>
+    <div class="middle">
+      <div class="pile"><div id="discard" class="slot"></div><div class="lbl">Ablage</div></div>
+      <div class="pile"><div id="deck" class="slot"></div><div class="lbl" id="deckLbl">Stapel</div></div>
+      <div class="handwrap"><div id="hand" class="slot hand"></div><div class="lbl hint" id="hint"></div></div>
+    </div>
+    <div id="me" class="me"></div>
+  </section>
+  <aside class="side">
+    <h3>Schwierigkeit</h3>
+    <div class="seg" id="diff">
+      <button data-l="leicht">Leicht</button><button data-l="mittel">Mittel</button><button data-l="schwer">Schwer</button>
+    </div>
+    <h3>Mit Freunden spielen</h3>
+    <div class="note">Online-Modus folgt in der Vollversion.</div>
+    <h3>Verlauf</h3>
+    <ul id="log" class="log"></ul>
+  </aside>
+</main>
+
+<div id="overlay" class="overlay"></div>
+<script type="module" src="ui.js"></script>
+</body>
+</html>

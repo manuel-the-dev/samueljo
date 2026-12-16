@@ -1,0 +1,6 @@
+# Lokale Claude-Einstellungen und Systemdateien
+.claude/settings.local.json
+*.tmp
+.DS_Store
+Thumbs.db
+node_modules/

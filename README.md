@@ -1,0 +1,39 @@
+# SamuelJo
+
+Browser-Kartenspiel mit eigener Grafik (Regeln ähnlich wie Skyjo). Reines HTML/CSS/JS, kein Build-Step.
+
+## Regeln
+- 150 Karten: −2 ×5, −1 ×10, 0 ×15, 1 bis 12 je ×10.
+- Jeder hat 12 verdeckte Karten (3 Reihen × 4 Spalten) und deckt zu Beginn 2 auf. Die höhere Summe beginnt.
+- Ein Zug: Karte vom Stapel ziehen und mit einer eigenen tauschen **oder** ablegen und eine verdeckte Karte aufdecken.
+  Oder die oberste Ablagekarte nehmen und zwingend tauschen.
+- Linien: Eine Spalte mit 3 gleichen offenen Karten oder eine Reihe mit 4 gleichen verschwindet.
+- Sobald jemand alle Karten aufgedeckt hat, ist das Spiel vorbei. Die niedrigste Summe gewinnt.
+- Ist der Stapel leer, wird die Ablage (ausser der obersten Karte) neu gemischt.
+
+## Starten
+ES-Module brauchen einen kleinen lokalen Server (Doppelklick auf `index.html` reicht nicht).
+
+### Windows
+Doppelklick auf **SamuelJo starten.bat** (braucht Python). Öffnet http://localhost:8123.
+
+### Mac
+1. Projekt holen: in Claude Code (Desktop-App) dieses Repo öffnen, oder im Terminal:
+   `git clone https://github.com/manuel-the-dev/samueljo.git`
+2. Einmalig ausführbar machen: `chmod +x "SamuelJo starten.command"`
+3. Doppelklick auf **SamuelJo starten.command** (nutzt `python3`, ist auf dem Mac vorhanden).
+   Falls macOS meckert: Rechtsklick → Öffnen.
+
+## Weiterarbeiten (PC und Mac)
+Vor dem Arbeiten: neuesten Stand holen (`git pull`). Danach: Änderungen hochladen (`git add -A`, `git commit`, `git push`).
+In Claude Code reicht: „hol den neuesten Stand“ bzw. „lade meine Änderungen hoch“.
+
+## Tests
+`node tests/run.mjs` – Linien, Neumischen, Kartenzahl und je 20 komplette KI-Spiele auf allen Stufen.
+
+## Entscheidungen
+- KI-Namen: „Computer“ (ein Gegner) bzw. „Computer“, „Robi“, „Kalkulus“.
+- Die Schwierigkeit in der Seitenleiste gilt sofort für alle KI-Gegner.
+- Bei Spielende werden die Karten aufgedeckt, Linien zählen dann nicht mehr nachträglich.
+- Breitbild-Layout: Ablage/Stapel/Hand links neben dem eigenen Raster, damit auf 16:9 nichts gescrollt werden muss.
+- Repo ist vorerst privat (wie DRIFTSAMUEL). GitHub Pages folgt, wenn es öffentlich werden soll.
