@@ -12,7 +12,7 @@ Bevor du irgendetwas baust, frag mich in EINER Nachricht nach ALLEN Berechtigung
 
 ## 1. Bilder im Anhang
 - Bild 1 (`referenz/1-ui-entwurf.png`, UI-Entwurf „SamuelJo Spieltisch“): Vorlage für Layout, Farben und Aufbau der Oberfläche. Setze Tisch, Seitenleiste, die Positionen von Stapel, Ablage, Hand-Karte und den beiden Rastern sowie die „Summe“-Pillen möglichst genau so um.
-- Bild 2 und 3 (`referenz/2-karten-foto.webp`, `referenz/3-karten-foto.png`, Fotos der originalen Skyjo-Karten): Referenz für das Gefühl der Karten: Farbe pro Wertebereich, weisser Rand, kleine Zahlen in Ovalen oben links und unten rechts, grosse dunkle Zahl in der Mitte, glänzender, gedruckter Karton-Look, farbige Rückseite. Orientiere dich daran für Proportionen und Wirkung, aber zeichne alles selbst. Übernimm keine Original-Muster, kein Logo und keinen Schriftzug „Skyjo“.
+- Bild 2 und 3 (Fotos der originalen Karten; wegen der Bildrechte nicht im öffentlichen Repo, nur lokal beim Nutzer): Referenz für das Gefühl der Karten: Farbe pro Wertebereich, weisser Rand, kleine Zahlen in Ovalen oben links und unten rechts, grosse dunkle Zahl in der Mitte, glänzender, gedruckter Karton-Look, farbige Rückseite. Orientiere dich daran für Proportionen und Wirkung, aber zeichne alles selbst. Übernimm keine Original-Muster, kein Logo und keinen Schriftzug „Skyjo“.
 - Wo die Bilder und Abschnitt 6 sich widersprechen, gilt Abschnitt 6.
 
 ## 2. Setup & Deployment

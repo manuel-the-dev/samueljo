@@ -7,7 +7,8 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
 ## Kontext
 - **Zuerst `STAND.md` lesen** (Projektstand, offene Punkte, Wünsche). Nach jedem Schritt dort aktualisieren.
 - Der ursprüngliche, vollständige Auftrag steht in `AUFTRAG.md`. Vorlagen-Bilder in `referenz/`
-  (Bild 1 = UI-Entwurf, Bild 2/3 = Fotos der Original-Karten, nur als Gefühl für Proportionen).
+  (Bild 1 = UI-Entwurf). Die Fotos der Original-Karten (Bild 2/3) sind bewusst nicht im öffentlichen Repo;
+  der Nutzer hat sie lokal in `samueljo-referenz-privat/` neben dem Repo (nicht hochladen).
 - Wo `AUFTRAG.md` und Bilder sich widersprechen, gilt Abschnitt 6 (Design) im Auftrag.
 
 ## Sync mit GitHub (wichtig)
