@@ -2,6 +2,8 @@
 
 Browser-Kartenspiel mit eigener Grafik (Regeln ähnlich wie Skyjo). Reines HTML/CSS/JS, kein Build-Step.
 
+**Spielen:** https://manuel-the-dev.github.io/samueljo/ · Einladungslink-Beispiel: `https://manuel-the-dev.github.io/samueljo/?raum=K7QF`
+
 ## Regeln
 - 150 Karten: −2 ×5, −1 ×10, 0 ×15, 1 bis 12 je ×10.
 - Jeder hat 12 verdeckte Karten (3 Reihen × 4 Spalten) und deckt zu Beginn 2 auf. Die höhere Summe beginnt.
@@ -19,7 +21,6 @@ Browser-Kartenspiel mit eigener Grafik (Regeln ähnlich wie Skyjo). Reines HTML/
 
 Die Verbindung läuft direkt von Browser zu Browser (WebRTC über PeerJS); es braucht keinen eigenen Server.
 Verliert jemand die Verbindung, spielt der Computer für ihn weiter, bis er über denselben Link zurückkommt.
-Damit Freunde von ausserhalb mitspielen können, muss das Spiel online erreichbar sein (GitHub Pages).
 
 ## Starten
 ES-Module brauchen einen kleinen lokalen Server (Doppelklick auf `index.html` reicht nicht).
@@ -46,6 +47,7 @@ In Claude Code reicht: „hol den neuesten Stand“ bzw. „lade meine Änderung
 - Die Schwierigkeit in der Seitenleiste gilt sofort für alle KI-Gegner.
 - Bei Spielende werden die Karten aufgedeckt, Linien zählen dann nicht mehr nachträglich.
 - Breitbild-Layout: Ablage/Stapel/Hand links neben dem eigenen Raster, damit auf 16:9 nichts gescrollt werden muss.
-- Repo ist vorerst privat (wie DRIFTSAMUEL). GitHub Pages folgt, wenn es öffentlich werden soll.
+- Repo ist öffentlich, damit GitHub Pages kostenlos läuft (seit 17.12.2026). Fotos der Original-Karten sind bewusst nicht im Repo.
+- Änderungen auf `main` sind nach ca. 1 Minute live.
 - Online: Der Host hält den Spielzustand und prüft alle Züge; andere sehen keine verdeckten Werte.
 - Raum-Codes ohne I, O, 0 und 1, damit nichts verwechselt wird.

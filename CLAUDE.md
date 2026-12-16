@@ -12,7 +12,8 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
 - Wo `AUFTRAG.md` und Bilder sich widersprechen, gilt Abschnitt 6 (Design) im Auftrag.
 
 ## Sync mit GitHub (wichtig)
-- Repo: https://github.com/manuel-the-dev/samueljo (privat).
+- Repo: https://github.com/manuel-the-dev/samueljo (öffentlich). Live: https://manuel-the-dev.github.io/samueljo/
+  Jeder Push auf `main` geht live – nur funktionierende Stände pushen (vorher `node tests/run.mjs`).
 - Der Nutzer arbeitet auf Windows-PC **und** MacBook. Deshalb:
   - **Zu Beginn jeder Sitzung** `git pull` ausführen.
   - **Nach jedem abgeschlossenen Arbeitsschritt** ohne Nachfrage committen und `git push` –

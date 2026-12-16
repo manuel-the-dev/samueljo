@@ -3,7 +3,16 @@
 Diese Datei ist das gemeinsame Gedächtnis zwischen Windows-PC und MacBook.
 Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochladen.
 
+## Wichtig für den Windows-PC (einmalig, seit 17.12.2026)
+Die Git-Geschichte wurde neu geschrieben (Kartenfotos entfernt). Ein normales `git pull` auf dem PC schlägt
+deshalb fehl oder holt die alten Commits zurück. Einmalig auf dem PC: Gibt es dort keine eigenen, nicht
+hochgeladenen Änderungen, den alten Ordner löschen und neu klonen (`git clone https://github.com/manuel-the-dev/samueljo.git`).
+Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
+
 ## Stand (17.12.2026)
+- **Live:** https://manuel-the-dev.github.io/samueljo/ (GitHub Pages aus `main`, Repo öffentlich).
+  Jeder Push auf `main` ist nach ca. 1 Minute online. Live-Test mit zwei Tabs: Beitreten per Link, Start, Züge ok.
+  Kartenfotos (Bild 2/3) wurden vorher aus der ganzen Git-Geschichte entfernt (liegen lokal in `samueljo-referenz-privat/`).
 - **Online-Multiplayer** (`net.js`, PeerJS): Raum erstellen → 4-stelliger Code (ohne I/O/0/1) und Einladungslink `?raum=CODE`.
   Lobby zeigt beitretende Freunde, Host kann freie Plätze mit Computer füllen und startet (2–4 Spieler).
   Host hält den Zustand, prüft jeden Zug und schickt nur sichtbare Werte. Getrennte Spieler: Computer (Mittel)
@@ -24,12 +33,8 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
 - Tests: `node tests/run.mjs` (Linien, Neumischen, je 20 KI-Spiele pro Stufe) laufen fehlerfrei.
 
 ## Offen / nächste Schritte
-1. GitHub Pages, damit Freunde den Link öffnen können: Repo ist privat; Pages ist bei privaten Repos im
-   Gratis-Konto nicht verfügbar. Repo öffentlich machen (Nutzer fragen) und Pages aktivieren:
-   `gh api -X POST repos/manuel-the-dev/samueljo/pages -f "source[branch]=main" -f "source[path]=/"`
-   → https://manuel-the-dev.github.io/samueljo/
-2. Online-Test über die Live-URL mit zwei Geräten (anderes Netz, z. B. Handy im Mobilfunk).
-3. Headless-Browser-Tests (Namenseingabe, Drag & Drop, 390 px) automatisieren.
+1. Online-Test über die Live-URL mit zwei Geräten (anderes Netz, z. B. Handy im Mobilfunk).
+2. Headless-Browser-Tests (Namenseingabe, Drag & Drop, 390 px) automatisieren.
 
 ## Wünsche des Nutzers (immer beachten)
 - Regeln ähnlich Skyjo, Grafik komplett eigen.
