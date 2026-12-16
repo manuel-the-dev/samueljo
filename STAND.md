@@ -16,14 +16,15 @@ Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
   Ziehen mit dem Finger scrollt nicht, Querformat-Hinweis. Home-Bildschirm-App: `manifest.webmanifest`, `icons/`
   (Icon mit Swift gezeichnet). „Einladung teilen“ öffnet auf Handys das Teilen-Menü. Nach kurzem App-Wechsel
   verbindet sich ein Mitspieler automatisch neu (höchstens 2-mal), Abbruch-Erkennung 12 s.
+- Verbindungsabbruch: Das Spiel **wartet** auf getrennte Spieler (Wunsch Nutzer 17.12.), kein Computer-Ersatz mehr.
   Noch nicht auf einem echten iPhone getestet (nur Browser-Emulation).
 - **Live:** https://manuel-the-dev.github.io/samueljo/ (GitHub Pages aus `main`, Repo öffentlich).
   Jeder Push auf `main` ist nach ca. 1 Minute online. Live-Test mit zwei Tabs: Beitreten per Link, Start, Züge ok.
   Kartenfotos (Bild 2/3) wurden vorher aus der ganzen Git-Geschichte entfernt (liegen lokal in `samueljo-referenz-privat/`).
 - **Online-Multiplayer** (`net.js`, PeerJS): Raum erstellen → 4-stelliger Code (ohne I/O/0/1) und Einladungslink `?raum=CODE`.
   Lobby zeigt beitretende Freunde, Host kann freie Plätze mit Computer füllen und startet (2–4 Spieler).
-  Host hält den Zustand, prüft jeden Zug und schickt nur sichtbare Werte. Getrennte Spieler: Computer (Mittel)
-  spielt weiter, Wiederverbinden über denselben Link (gleicher Tab). Meldungen bei Raum nicht gefunden / voll / läuft schon / Host weg.
+  Host hält den Zustand, prüft jeden Zug und schickt nur sichtbare Werte. Getrennte Spieler: Spiel wartet,
+  Wiederverbinden über denselben Link (gleicher Tab). Meldungen bei Raum nicht gefunden / voll / läuft schon / Host weg.
   Im Hintergrund-Tab werden Animationen übersprungen, damit das Spiel nicht hängt.
   Getestet mit zwei Tabs (lokal): Lobby, Code + Link, ganze Partie synchron, Nochmal spielen, Abbruch + Wiederverbinden, Handy-Lobby.
 - Spielbare Version **gegen den Computer** (1–3 KI-Gegner, Leicht/Mittel/Schwer, auch während des Spiels umstellbar).

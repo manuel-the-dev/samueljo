@@ -208,7 +208,7 @@ function boardEl(pi, small) {
   const nm = document.createElement('span');
   const b = document.createElement('b'); b.textContent = p.name; nm.append(b);
   if (p.isAI) nm.append(document.createTextNode(' · ' + cap(p.level)));
-  if (p.away) nm.append(document.createTextNode(' · getrennt (Computer spielt)'));
+  if (p.away) nm.append(document.createTextNode(' · getrennt'));
   const pill = document.createElement('span'); pill.className = 'pill';
   pill.append(h('span', { className: 'pl', textContent: 'Summe' })); const sb = document.createElement('b'); sb.textContent = G.fmt(G.visibleSum(p)); pill.append(sb);
   foot.append(nm, pill);
@@ -239,7 +239,9 @@ function hintText() {
   if (s.phase === 'setup') return me.setupFlips >= 2 ? 'Warte, bis alle 2 Karten aufgedeckt haben …'
     : `${me.name}, decke ${2 - me.setupFlips} Karte${me.setupFlips === 1 ? '' : 'n'} auf`;
   if (s.phase === 'over') return 'Spiel beendet';
-  if (s.current !== ME) return `${s.players[s.current].name} ist am Zug …`;
+  if (s.current !== ME) return s.players[s.current].away
+    ? `Warte auf ${s.players[s.current].name} – Verbindung unterbrochen …`
+    : `${s.players[s.current].name} ist am Zug …`;
   if (s.mustFlip) return `${me.name}, decke eine verdeckte Karte auf`;
   if (s.hand === null) return `${me.name}, du bist dran: Karte ziehen`;
   return s.handFrom === 'deck' ? 'In der Hand – auf eine Karte ziehen oder ablegen' : 'In der Hand – auf eine Karte ziehen';
@@ -285,13 +287,12 @@ function render() {
 }
 
 // ---------- KI ----------
-// Getrennte Online-Spieler werden vom Computer (Mittel) vertreten, bis sie zurück sind
-const isBot = p => p.isAI || p.away;
-const botLevel = p => (p.isAI ? p.level : 'mittel');
+// Getrennte Online-Spieler: das Spiel wartet, bis sie zurück sind (kein Computer-Ersatz)
+const isBot = p => p.isAI;
+const botLevel = p => p.level;
 const wait = () => sleep(800 + Math.random() * 400);
 async function runAI() {
   if (isClient() || aiBusy || animating || !s) return;
-  if (s.phase === 'setup') return autoSetup();
   if (s.phase !== 'play' || !isBot(s.players[s.current])) return;
   aiBusy = true; render();
   const game = s;
@@ -307,23 +308,6 @@ async function runAI() {
   }
   aiBusy = false;
   if (s === game) render();
-}
-// Startphase: getrennte Spieler decken automatisch 2 Karten auf
-async function autoSetup() {
-  const todo = s.players.map((p, pi) => [p, pi]).filter(([p]) => p.away && p.setupFlips < 2);
-  if (!todo.length) return;
-  aiBusy = true;
-  const game = s;
-  for (const [p, pi] of todo) {
-    const hidden = p.grid.map((c, i) => (c.up ? -1 : i)).filter(i => i >= 0).sort(() => Math.random() - 0.5);
-    for (const i of hidden) {
-      if (s !== game || p.setupFlips >= 2) break;
-      await sleep(300);
-      await actSetupFlip(i, pi);
-    }
-  }
-  aiBusy = false;
-  if (s === game) { render(); runAI(); }
 }
 
 // ---------- Eingaben ----------
@@ -792,8 +776,8 @@ function hostLeave(id) {
   x.connected = false;
   if (s && s.phase !== 'over') {
     s.players[k].away = true;
-    s.log.unshift(`${x.name} hat die Verbindung verloren. Der Computer spielt, bis ${x.name} zurück ist.`);
-    render(); runAI();
+    s.log.unshift(`${x.name} hat die Verbindung verloren. Das Spiel wartet, bis ${x.name} zurück ist.`);
+    render();
   }
   renderOnlinePanel();
 }

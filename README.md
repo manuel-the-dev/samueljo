@@ -26,7 +26,7 @@ Hinweis: Die Home-Bildschirm-App hat einen eigenen Speicher; der Name muss dort 
 4. Freie Plätze kannst du mit Computer-Gegnern füllen, dann „Spiel starten“. Zu zweit ohne Computer geht auch (2–4 Spieler).
 
 Die Verbindung läuft direkt von Browser zu Browser (WebRTC über PeerJS); es braucht keinen eigenen Server.
-Verliert jemand die Verbindung, spielt der Computer für ihn weiter, bis er über denselben Link zurückkommt.
+Verliert jemand die Verbindung, wartet das Spiel, bis er über denselben Link zurückkommt.
 
 ## Starten
 ES-Module brauchen einen kleinen lokalen Server (Doppelklick auf `index.html` reicht nicht).
