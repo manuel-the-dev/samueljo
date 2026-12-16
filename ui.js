@@ -23,10 +23,11 @@ function cardEl(v, faceUp, r = 0) {
   d.style.setProperty('--r', r + 'deg');
   const inner = document.createElement('div'); inner.className = 'in'; d.append(inner);
   if (faceUp) {
-    const t = G.fmt(v);
-    for (const [cls, txt] of [['ov tl', t], ['n', t], ['ov br', t]]) {
-      const e = document.createElement('div'); e.className = cls; e.textContent = txt; d.append(e);
-    }
+    // Vorderseite: oben „SamuelJo“, in der Mitte die Zahl, unten die Katze der Kartenfarbe
+    const brand = document.createElement('div'); brand.className = 'brand'; brand.textContent = 'SamuelJo';
+    const cat = document.createElement('div'); cat.className = 'cat';
+    inner.append(brand, cat);
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = G.fmt(v); d.append(n);
   }
   return d;
 }
@@ -438,7 +439,7 @@ function nameScreen() {
     };
     input.addEventListener('keydown', e => e.key === 'Enter' && go());
     const sub = h('p');
-    sub.textContent = inviteCode ? `Du wurdest in den Raum ${inviteCode} eingeladen. Wie heisst du?` : 'Das Kartenspiel, bei dem die kleinste Summe gewinnt.';
+    sub.textContent = inviteCode ? `Du wurdest in den Raum ${inviteCode} eingeladen. Wie heisst du?` : 'Skyjo von Samuel Harisch Manuel';
     box.append(h('h1', { textContent: 'SamuelJo' }), sub,
       h('label', { htmlFor: 'nameInput', textContent: 'Dein Name' }), input, err,
       h('button', { className: 'primary', textContent: inviteCode ? 'Beitreten' : 'Weiter', onclick: go }));
@@ -457,7 +458,7 @@ function menuScreen() {
       h('button', { className: 'primary', textContent: 'Gegen Computer', onclick: () => { setLevel(diff.value); start(+count.value); } }),
       h('button', { textContent: 'Online mit Freunden', onclick: onlineScreen }));
     if (s && s.phase !== 'over') box.append(h('button', { className: 'ghost', textContent: 'Zurück zum Tisch', onclick: closeOverlay }));
-    if (net) box.append(h('button', { className: 'ghost', textContent: 'Online-Spiel verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));
+    if (net) box.append(h('button', { className: 'ghost', textContent: 'Raum verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));
     box.append(h('button', { className: 'ghost', textContent: 'Name ändern', onclick: nameScreen }));
   });
 }
@@ -480,6 +481,25 @@ function begin(state, rotation = null) {
   clearPending();
   closeOverlay(); fitPhone(); render();
 }
+
+// ---------- Tisch-Deko ----------
+// 7 Katzen an zufälligen Stellen (neu bei jedem Laden), möglichst nicht übereinander
+function placeDeko() {
+  const box = $('deko'); box.replaceChildren();
+  const spots = [];
+  for (let k = 0; k < 7; k++) {
+    let x, y, tries = 0;
+    do { x = Math.random() * 90; y = Math.random() * 85; tries++; }
+    while (tries < 30 && spots.some(([a, b]) => Math.abs(a - x) < 18 && Math.abs(b - y) < 22));
+    spots.push([x, y]);
+    const i = document.createElement('i');
+    const size = 70 + Math.random() * 70;
+    Object.assign(i.style, { left: x + '%', top: y + '%', width: size + 'px', height: size + 'px',
+      backgroundImage: `url(katzen/deko-${(k % 5) + 1}.png)`, transform: `rotate(${(Math.random() * 40 - 20).toFixed(1)}deg)` });
+    box.append(i);
+  }
+}
+placeDeko();
 
 // ---------- Handy-Layout ----------
 // Auf schmalen Bildschirmen (iPhone hochkant) die Kartengrössen so wählen, dass Gegner, Stapel und

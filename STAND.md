@@ -49,3 +49,12 @@ Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
 - Optimiert für 16:9-Bildschirm in Chrome, aber auch Handy.
 - Saubere Umdreh- und Flug-Animationen.
 - Berichte auf Deutsch, kurz: was neu ist, was testen.
+
+## Katzen-Design (Dezember 2026)
+- Kartenvorderseite: oben Schriftzug „SamuelJo“, Mitte Zahl, unten eine freigestellte Katze je Kartenfarbe
+  (`katzen/karte-<farbe>.png`). Auf den kleinen Gegner-Karten ist der Schriftzug ausgeblendet.
+- Tisch-Hintergrund: 7 Deko-Katzen (`katzen/deko-1..5.png`) an zufälligen Stellen, dezent (`placeDeko()` in ui.js).
+- Katzen per macOS-Vision freigestellt; Originalbilder aus `~/Downloads/katzen_bilder.zip` (nicht im Repo).
+- Texte: Untertitel Startbildschirm „Skyjo von Samuel Harisch Manuel“, Menü-Knopf „Raum verlassen“.
+  Weitere Text-Wünsche sammelt das Formular „SamuelJo – Texte bearbeiten“ (claude.ai-Artifact).
+

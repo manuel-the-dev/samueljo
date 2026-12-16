@@ -80,6 +80,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
   font-size:calc(var(--h) * .085);font-weight:700;display:flex;align-items:center;justify-content:center;color:#17191d;box-shadow:0 1px 1px rgba(0,0,0,.12)}
 .card .ov.tl{top:calc(var(--w) * .05);left:calc(var(--w) * .05)}
 .card .ov.br{bottom:calc(var(--w) * .05);right:calc(var(--w) * .05);transform:rotate(180deg)}
+/* Katzen-Design: Schriftzug oben, Zahl etwas höher, Katze unten als Logo */
+.card .n{bottom:38%}
+.card .brand{position:absolute;top:4%;left:0;right:0;text-align:center;font-family:"Zilla Slab",serif;font-weight:700;
+  font-size:calc(var(--w) * .17);line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);letter-spacing:.02em}
+.card .cat{position:absolute;left:6%;right:6%;bottom:0;height:44%;background:bottom center/contain no-repeat;
+  filter:drop-shadow(0 -1px 3px rgba(0,0,0,.25))}
+.v-neg .cat{background-image:url(katzen/karte-violett.png)}
+.v-zero .cat{background-image:url(katzen/karte-blau.png)}
+.v-low .cat{background-image:url(katzen/karte-gruen.png)}
+.v-mid .cat{background-image:url(katzen/karte-gelb.png)}
+.v-high .cat{background-image:url(katzen/karte-rot.png)}
+.small .card .brand{display:none}
+.small .card .n{bottom:36%}
+/* Tisch-Deko: ein paar Katzen an zufälligen Stellen, dezent im Hintergrund */
+.deko{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.deko i{position:absolute;background:center/contain no-repeat;opacity:.2;filter:saturate(.8)}
+.table > :not(.deko){position:relative;z-index:1}
 .v-neg{--c:#6e63c9}.v-zero{--c:#3fb0e0}.v-low{--c:#5bb548}.v-mid{--c:#f3c623}.v-high{--c:#e2493f}
 .card.back .in{background:linear-gradient(125deg,#6e63c9 0%,#3fb0e0 26%,#5bb548 50%,#f3c623 74%,#e2493f 100%)}
 .card.back .in::after{content:"SamuelJo";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
