@@ -276,8 +276,7 @@ function render() {
   $('turnDot').classList.toggle('on', myTurn);
   $('turnInfo').textContent = myTurn ? `${s.players[ME].name}, du bist dran` : s.phase === 'over' ? 'Spiel beendet' : `${s.players[s.current].name} spielt`;
 
-  const log = $('log'); log.replaceChildren();
-  for (const l of s.log.slice(0, 40)) { const li = document.createElement('li'); li.textContent = l; log.append(li); }
+  updDiff();
 
   prevUp = new Set();
   s.players.forEach((p, pi) => p.grid.forEach((c, i) => shown(c) && prevUp.add(pi + '-' + i)));
@@ -446,6 +445,13 @@ function nameScreen() {
   });
 }
 
+// Schwierigkeit nur zeigen, wenn ein Computer mitspielt (oder mitspielen kann): nicht in Räumen ohne Computer
+function updDiff() {
+  let show = true;
+  if (net) show = net.role === 'host' && (net.inGame ? !!s?.players.some(p => p.isAI) : !!net.seats?.some(x => x.kind === 'ai'));
+  $('diffBox').hidden = !show;
+}
+
 function menuScreen() {
   overlay(box => {
     const count = h('select', { id: 'aiCount' }, ...[1, 2, 3].map(n => h('option', { value: n, textContent: `${n} Computer-Gegner` })));
@@ -456,7 +462,21 @@ function menuScreen() {
         h('div', {}, h('label', { htmlFor: 'aiLevel', textContent: 'Schwierigkeit' }), diff)),
       h('button', { className: 'primary', textContent: 'Gegen Computer', onclick: () => { setLevel(diff.value); start(+count.value); } }),
       h('button', { textContent: 'Online mit Freunden', onclick: onlineScreen }));
-    if (s && s.phase !== 'over') box.append(h('button', { className: 'ghost', textContent: 'Zurück zum Tisch', onclick: closeOverlay }));
+    // Läuft ein Spiel: zuerst „Zurück zum Tisch“, Verlauf und Raum-Code, danach die Optionen für ein neues Spiel
+    const top = [];
+    if (s && s.phase !== 'over') top.push(h('button', { className: 'primary', textContent: 'Zurück zum Tisch', onclick: closeOverlay }));
+    if (s?.log.length) {
+      // Verlauf: was bisher passiert ist (neuestes oben)
+      const log = h('ul', { className: 'log menulog' });
+      for (const l of s.log.slice(0, 40)) { const li = document.createElement('li'); li.textContent = l; log.append(li); }
+      top.push(h('h3', { className: 'mh', textContent: 'Verlauf' }), log);
+    }
+    if (net?.code) {
+      const code = h('div', { className: 'roomcode' }); code.textContent = net.code;
+      top.push(h('h3', { className: 'mh', textContent: 'Raum-Code' }), code);
+      if (net.role === 'host') { const b = h('button', { textContent: inviteLabel() }); b.onclick = () => copyInvite(b); top.push(b); }
+    }
+    if (top.length) box.querySelector('.row').before(...top, h('h3', { className: 'mh', textContent: 'Neues Spiel' }));
     if (net) box.append(h('button', { className: 'ghost', textContent: 'Raum verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));
     box.append(h('button', { className: 'ghost', textContent: 'Name ändern', onclick: nameScreen }));
   });
@@ -637,6 +657,7 @@ function copyInvite(btn) {
 // Seitenleiste "Mit Freunden spielen"
 function renderOnlinePanel() {
   const box = $('online'); box.replaceChildren();
+  updDiff();
   if (!net) {
     box.append(h('div', { className: 'note', textContent: 'Spiel mit bis zu 3 Freunden über einen 4-stelligen Code oder Link.' }),
       h('button', { className: 'wide', textContent: 'Raum erstellen', onclick: createRoom }),
@@ -686,6 +707,7 @@ function broadcastLobby() {
 }
 
 function lobbyScreen() {
+  updDiff();
   if (!net) return;
   overlay(box => {
     const code = h('div', { className: 'roomcode big' }); code.textContent = net.code || '····';

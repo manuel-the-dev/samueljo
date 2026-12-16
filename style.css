@@ -39,6 +39,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .log{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.45;overflow:auto;flex:1;min-height:0}
 .log li{padding:3px 0;color:var(--mute)}
 .log li:first-child{color:var(--ink)}
+.menulog{max-height:34vh;text-align:left;background:#f1f8fc;border:1px solid var(--line);border-radius:12px;padding:8px 12px;flex:none}
+.box h3.mh{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px;text-align:left}
 
 .opponents{display:flex;gap:calc(var(--sw) * .6);justify-content:center;flex-wrap:wrap}
 .middle{display:flex;align-items:flex-start;gap:calc(var(--cw) * .3)}
@@ -204,7 +206,10 @@ body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
   .hint{max-width:min(150px,36vw);text-align:left;font-size:13px;line-height:1.3}
   .foot{font-size:13px}
   .side{padding:12px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 16px)}
-  .log{max-height:40vh}
+  /* Wie eine App: kein Scrollen, Seitenleiste weg (Online und Verlauf sind im Menü) */
+  html,body{overflow:hidden;overscroll-behavior:none}
+  .side{display:none}
+  .menulog{max-height:28vh}
   .overlay{padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);overflow:auto;align-items:flex-start}
   .overlay.show{display:flex}
   .box{margin:auto;padding:22px 18px}

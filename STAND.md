@@ -60,3 +60,10 @@ Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
 - Texte: Untertitel Startbildschirm „Skyjo von Samuel Harisch Manuel“, Menü-Knopf „Raum verlassen“.
   Weitere Text-Wünsche sammelt das Formular „SamuelJo – Texte bearbeiten“ (claude.ai-Artifact).
 
+## App-Gefühl (Dezember 2026)
+- Handy: kein Scrollen mehr, Seitenleiste ausgeblendet. Verlauf, Raum-Code und Einladungslink stehen im Menü.
+- Menü während eines Spiels: oben „Zurück zum Tisch“, dann Verlauf, Raum-Code, darunter „Neues Spiel“.
+- Verlauf nicht mehr in der Seitenleiste (auch am Computer), nur noch im Menü.
+- Schwierigkeit in der Seitenleiste nur, wenn ein Computer mitspielt oder mitspielen kann (`updDiff()` in ui.js);
+  in Räumen ohne Computer und für Gäste ausgeblendet.
+
