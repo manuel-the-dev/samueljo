@@ -11,6 +11,16 @@ Browser-Kartenspiel mit eigener Grafik (Regeln ähnlich wie Skyjo). Reines HTML/
 - Sobald jemand alle Karten aufgedeckt hat, ist das Spiel vorbei. Die niedrigste Summe gewinnt.
 - Ist der Stapel leer, wird die Ablage (ausser der obersten Karte) neu gemischt.
 
+## Mit Freunden spielen (online)
+1. Menü → „Online mit Freunden“ → „Raum erstellen“. Du bekommst einen 4-stelligen Code.
+2. Schick deinen Freunden den Code oder den Einladungslink (Button „Einladungslink kopieren“).
+3. Freunde öffnen den Link (oder geben den Code ein) und tippen ihren Namen ein – sie erscheinen in deiner Lobby.
+4. Freie Plätze kannst du mit Computer-Gegnern füllen, dann „Spiel starten“ (2–4 Spieler).
+
+Die Verbindung läuft direkt von Browser zu Browser (WebRTC über PeerJS); es braucht keinen eigenen Server.
+Verliert jemand die Verbindung, spielt der Computer für ihn weiter, bis er über denselben Link zurückkommt.
+Damit Freunde von ausserhalb mitspielen können, muss das Spiel online erreichbar sein (GitHub Pages).
+
 ## Starten
 ES-Module brauchen einen kleinen lokalen Server (Doppelklick auf `index.html` reicht nicht).
 
@@ -37,3 +47,5 @@ In Claude Code reicht: „hol den neuesten Stand“ bzw. „lade meine Änderung
 - Bei Spielende werden die Karten aufgedeckt, Linien zählen dann nicht mehr nachträglich.
 - Breitbild-Layout: Ablage/Stapel/Hand links neben dem eigenen Raster, damit auf 16:9 nichts gescrollt werden muss.
 - Repo ist vorerst privat (wie DRIFTSAMUEL). GitHub Pages folgt, wenn es öffentlich werden soll.
+- Online: Der Host hält den Spielzustand und prüft alle Züge; andere sehen keine verdeckten Werte.
+- Raum-Codes ohne I, O, 0 und 1, damit nichts verwechselt wird.

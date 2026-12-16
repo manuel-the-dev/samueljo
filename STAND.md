@@ -3,8 +3,14 @@
 Diese Datei ist das gemeinsame Gedächtnis zwischen Windows-PC und MacBook.
 Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochladen.
 
-## Stand (16.12.2026)
-- Spielbare Testversion **gegen den Computer** (1–3 KI-Gegner, Leicht/Mittel/Schwer, auch während des Spiels umstellbar).
+## Stand (17.12.2026)
+- **Online-Multiplayer** (`net.js`, PeerJS): Raum erstellen → 4-stelliger Code (ohne I/O/0/1) und Einladungslink `?raum=CODE`.
+  Lobby zeigt beitretende Freunde, Host kann freie Plätze mit Computer füllen und startet (2–4 Spieler).
+  Host hält den Zustand, prüft jeden Zug und schickt nur sichtbare Werte. Getrennte Spieler: Computer (Mittel)
+  spielt weiter, Wiederverbinden über denselben Link (gleicher Tab). Meldungen bei Raum nicht gefunden / voll / läuft schon / Host weg.
+  Im Hintergrund-Tab werden Animationen übersprungen, damit das Spiel nicht hängt.
+  Getestet mit zwei Tabs (lokal): Lobby, Code + Link, ganze Partie synchron, Nochmal spielen, Abbruch + Wiederverbinden, Handy-Lobby.
+- Spielbare Version **gegen den Computer** (1–3 KI-Gegner, Leicht/Mittel/Schwer, auch während des Spiels umstellbar).
 - Startbildschirm mit Namenseingabe (max. 16 Zeichen, in localStorage gespeichert), Menü mit „Name ändern“.
 - Alle Regeln aus AUFTRAG.md Abschnitt 4: 150 Karten, 3×4-Raster, 2 Karten aufdecken, höhere Summe beginnt,
   Stapel ziehen / Ablage nehmen, Linien (Spalte 3 gleiche, Reihe 4 gleiche, auch mehrere), Spielende sobald
@@ -18,10 +24,12 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
 - Tests: `node tests/run.mjs` (Linien, Neumischen, je 20 KI-Spiele pro Stufe) laufen fehlerfrei.
 
 ## Offen / nächste Schritte
-1. Online-Multiplayer per Link (`net.js`, PeerJS) – AUFTRAG.md Abschnitt 8. Button im Menü ist noch deaktiviert.
-2. Seitenleiste „Mit Freunden spielen“ (Raum-Code, „Einladungslink kopieren“) – gehört zu Punkt 1.
-3. GitHub Pages: Repo ist privat; für eine kostenlose öffentliche Seite müsste es öffentlich werden (Nutzer fragen).
-4. Headless-Browser-Tests (Namenseingabe, Drag & Drop, 390 px) automatisieren.
+1. GitHub Pages, damit Freunde den Link öffnen können: Repo ist privat; Pages ist bei privaten Repos im
+   Gratis-Konto nicht verfügbar. Repo öffentlich machen (Nutzer fragen) und Pages aktivieren:
+   `gh api -X POST repos/manuel-the-dev/samueljo/pages -f "source[branch]=main" -f "source[path]=/"`
+   → https://manuel-the-dev.github.io/samueljo/
+2. Online-Test über die Live-URL mit zwei Geräten (anderes Netz, z. B. Handy im Mobilfunk).
+3. Headless-Browser-Tests (Namenseingabe, Drag & Drop, 390 px) automatisieren.
 
 ## Wünsche des Nutzers (immer beachten)
 - Regeln ähnlich Skyjo, Grafik komplett eigen.

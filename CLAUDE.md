@@ -25,7 +25,7 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
 - `style.css` – Design; Kartengrösse skaliert mit der Fensterhöhe, eigenes Breitbild-Layout (16:9).
 - `index.html` – Grundgerüst.
 - `tests/run.mjs` – Node-Tests + KI-gegen-KI-Simulationen: `node tests/run.mjs`.
-- `net.js` – fehlt noch (Online-Multiplayer per PeerJS, siehe AUFTRAG.md Abschnitt 8).
+- `net.js` – Online-Verbindung per PeerJS (Raum-Code, Host/Client, Herzschlag). Spielablauf online steht in `ui.js` (Abschnitt „Online“).
 
 ## Konventionen
 - Texte im Spiel und Kommentare auf Deutsch (Schweizer Schreibweise mit „ss“).
@@ -35,5 +35,8 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
 
 ## Starten / Testen
 - Windows: `SamuelJo starten.bat` · Mac: `SamuelJo starten.command` (startet lokalen Server auf Port 8123 und öffnet den Browser).
-- In Claude Code: `.claude/launch.json` (Server „samueljo“, Port 8123). Auf dem Mac ggf. `python3` statt `python` eintragen.
+- In Claude Code: `.claude/launch.json` (Server „samueljo“, Port 8123). Auf dem Mac gibt es nur `python3`; zudem darf ein von der App
+  gestarteter Server nicht in ~/Downloads lesen (macOS-Datenschutz). Dort Server per Terminal starten:
+  `python3 -m http.server 8123 --directory <Repo-Pfad>` und die Vorschau mit http://localhost:8123 öffnen.
+- Online testen: zwei Tabs, im einen „Raum erstellen“, im anderen `?raum=CODE` öffnen. Jeder Tab ist ein eigener Spieler.
 - ES-Module brauchen einen Server; `index.html` per Doppelklick (file://) funktioniert nicht.

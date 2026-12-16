@@ -32,13 +32,14 @@
       <button data-l="leicht">Leicht</button><button data-l="mittel">Mittel</button><button data-l="schwer">Schwer</button>
     </div>
     <h3>Mit Freunden spielen</h3>
-    <div class="note">Online-Modus folgt in der Vollversion.</div>
+    <div id="online" class="online"></div>
     <h3>Verlauf</h3>
     <ul id="log" class="log"></ul>
   </aside>
 </main>
 
 <div id="overlay" class="overlay"></div>
+<script src="https://unpkg.com/peerjs@1/dist/peerjs.min.js"></script>
 <script type="module" src="ui.js"></script>
 </body>
 </html>

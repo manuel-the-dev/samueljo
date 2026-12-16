@@ -1,9 +1,13 @@
-// SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI
+// SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
 import * as G from './game.js';
 import * as AI from './ai.js';
+import * as NET from './net.js';
 
 const $ = id => document.getElementById(id);
-const ME = 0;
+let ME = 0;          // eigener Platz im Spiel (Host und Einzelspiel: 0)
+let net = null;      // Online: { role:'host'|'client', link, code, ... }
+const isClient = () => net?.role === 'client';
+const isHostGame = () => net?.role === 'host' && net.inGame;
 const HAND_ROT = 6, DISC_ROT = -2;
 let s = null, rot = [], prevUp = new Set(), fading = new Set(), aiBusy = false, animating = false, resultShown = false;
 let hide = {};   // während einer Animation ausgeblendete Elemente: {hand, discardTop, cell:'pi-i'}
@@ -64,17 +68,29 @@ function fly({ from, to, v, fromUp, toUp, fromRot = 0, toRot = 0, dur = 440 }) {
     { boxShadow: '0 22px 40px rgba(20,50,74,.35)', offset: 0.5 },
     { boxShadow: '0 2px 6px rgba(20,50,74,.2)' },
   ], { duration: dur, fill: 'forwards' });
-  // Timeout als Absicherung, falls der Browser Animationen im Hintergrund-Tab anhält
-  f.done = Promise.race([Promise.all([a1.finished, a2.finished, sh.finished]), sleep(dur + 200)]).then(() => f);
+  // Im Hintergrund-Tab bremst der Browser Animationen und Timer stark: dann sofort fertig,
+  // damit Online-Spiele weiterlaufen. Sonst Timeout als Absicherung.
+  f.done = document.hidden ? Promise.resolve(f)
+    : Promise.race([Promise.all([a1.finished, a2.finished, sh.finished]), sleep(dur + 200)]).then(() => f);
   return f;
 }
 const rectOf = el => el.getBoundingClientRect();
 const posEl = (pi, i) => document.querySelector(`[data-pos="${pi}-${i}"]`);
 
 
+// Host: Spielzüge an alle Mitspieler melden (vor der Zustandsänderung bzw. direkt danach,
+// immer bevor der neue Zustand verschickt wird). Enthält nur Werte, die gerade sichtbar werden.
+function emit(ev) {
+  if (!isHostGame()) return;
+  for (const seat of net.seats) if (seat.kind === 'human' && seat.connected) net.link.send(seat.id, { t: 'ev', ev });
+}
+function doDraw(pi) { if (!G.drawDeck(s, pi)) return false; emit({ a: 'draw', pi, v: s.hand }); return true; }
+function doTake(pi) { if (!G.takeDiscard(s, pi)) return false; emit({ a: 'take', pi }); return true; }
+
 // Karte im Raster umdrehen (Aufdecken beim Start oder nach dem Ablegen)
-async function actReveal(pi, i, apply) {
+async function actReveal(pi, i, apply, kind = 'flip') {
   const cell = posEl(pi, i), r = rot[pi][i], cr = rectOf(cell), v = s.players[pi].grid[i].v;
+  emit({ a: kind, pi, i, v });
   cell.style.visibility = 'hidden';
   const f = fly({ from: cr, to: cr, v, fromUp: false, toUp: true, fromRot: r, toRot: r, dur: 420 });
   await f.done;
@@ -91,7 +107,7 @@ async function settleWith(...flyers) {
 
 async function actDraw(pi, src = null) {
   const from = src?.rect || rectOf($('deck')), to = rectOf($('hand'));
-  if (!G.drawDeck(s, pi)) return false;
+  if (!doDraw(pi)) return false;
   src?.el?.remove();
   hide = { hand: true }; render();
   const f = fly({ from, to, v: s.hand, fromUp: false, toUp: true, fromRot: src ? 5 : 1, toRot: HAND_ROT });
@@ -101,7 +117,7 @@ async function actDraw(pi, src = null) {
 
 async function actTake(pi) {
   const from = rectOf($('discard')), to = rectOf($('hand'));
-  if (!G.takeDiscard(s, pi)) return false;
+  if (!doTake(pi)) return false;
   hide = { hand: true }; render();
   const f = fly({ from, to, v: s.hand, fromUp: true, toUp: true, fromRot: DISC_ROT, toRot: HAND_ROT, dur: 380 });
   await f.done; hide = {}; render(); f.remove();
@@ -113,6 +129,7 @@ async function actDiscardHand(pi, src = null) {
   const from = src?.rect || rectOf($('hand')), to = rectOf($('discard'));
   const v = s.hand, up = src ? src.up : true;
   if (!G.discardHand(s, pi)) return false;
+  emit({ a: 'discardHand', pi });
   src?.el?.remove();
   hide = { discardTop: true }; render();
   const f = fly({ from, to, v, fromUp: up, toUp: true, fromRot: src ? 5 : HAND_ROT, toRot: DISC_ROT, dur: 400 });
@@ -128,6 +145,7 @@ async function actSwap(pi, i, src = null) {
   const cell = posEl(pi, i), cr = rectOf(cell), r = rot[pi][i];
   const handR = src?.rect || rectOf($('hand')), discR = rectOf($('discard'));
   const oldV = c.v, wasUp = c.up, newV = s.hand;
+  emit({ a: 'swap', pi, i, old: oldV });
   let pre = null;
   if (!wasUp) {
     cell.style.visibility = 'hidden';
@@ -154,10 +172,10 @@ async function actFlip(pi, i) {
   return true;
 }
 
-async function actSetupFlip(i) {
-  const p = s.players[ME], c = p.grid[i];
-  if (s.phase !== 'setup' || p.setupFlips >= 2 || c.up) return false;
-  await actReveal(ME, i, () => G.setupFlip(s, ME, i));
+async function actSetupFlip(i, pi = ME) {
+  const p = s.players[pi], c = p?.grid[i];
+  if (s.phase !== 'setup' || !c || p.setupFlips >= 2 || c.up) return false;
+  await actReveal(pi, i, () => G.setupFlip(s, pi, i), 'setup');
   return true;
 }
 
@@ -173,7 +191,7 @@ function boardEl(pi, small) {
     let el;
     if (c.gone && !fading.has(key)) { el = document.createElement('div'); el.className = 'gap'; }
     else {
-      el = cardEl(c.v, c.up, rot[pi][i]);
+      el = cardEl(c.v, shown(c), rot[pi][i]);
       if (s.phase === 'over' && c.up && !prevUp.has(key) && !c.gone) {
         el.classList.add('flip');
         el.addEventListener('animationend', () => el.classList.remove('flip'), { once: true });
@@ -190,6 +208,7 @@ function boardEl(pi, small) {
   const nm = document.createElement('span');
   const b = document.createElement('b'); b.textContent = p.name; nm.append(b);
   if (p.isAI) nm.append(document.createTextNode(' · ' + cap(p.level)));
+  if (p.away) nm.append(document.createTextNode(' · getrennt (Computer spielt)'));
   const pill = document.createElement('span'); pill.className = 'pill';
   pill.append('Summe'); const sb = document.createElement('b'); sb.textContent = G.fmt(G.visibleSum(p)); pill.append(sb);
   foot.append(nm, pill);
@@ -197,10 +216,12 @@ function boardEl(pi, small) {
   return wrap;
 }
 const cap = t => t[0].toUpperCase() + t.slice(1);
+// Online-Clients kennen verdeckte Werte nicht (null): solche Karten bleiben verdeckt
+const shown = c => c.up && c.v !== null && c.v !== undefined;
 
 function myTargets() {
   const t = { cells: new Set(), deck: false, discard: false, hand: false };
-  if (!s || animating) return t;
+  if (!s || animating || pending) return t;
   const me = s.players[ME];
   if (s.phase === 'setup' && me.setupFlips < 2) me.grid.forEach((c, i) => !c.up && t.cells.add(i));
   if (s.phase !== 'play' || s.current !== ME || aiBusy) return t;
@@ -215,7 +236,8 @@ function myTargets() {
 
 function hintText() {
   const me = s.players[ME];
-  if (s.phase === 'setup') return `${me.name}, decke ${2 - me.setupFlips} Karte${me.setupFlips === 1 ? '' : 'n'} auf`;
+  if (s.phase === 'setup') return me.setupFlips >= 2 ? 'Warte, bis alle 2 Karten aufgedeckt haben …'
+    : `${me.name}, decke ${2 - me.setupFlips} Karte${me.setupFlips === 1 ? '' : 'n'} auf`;
   if (s.phase === 'over') return 'Spiel beendet';
   if (s.current !== ME) return `${s.players[s.current].name} ist am Zug …`;
   if (s.mustFlip) return `${me.name}, decke eine verdeckte Karte auf`;
@@ -256,29 +278,52 @@ function render() {
   for (const l of s.log.slice(0, 40)) { const li = document.createElement('li'); li.textContent = l; log.append(li); }
 
   prevUp = new Set();
-  s.players.forEach((p, pi) => p.grid.forEach((c, i) => c.up && prevUp.add(pi + '-' + i)));
+  s.players.forEach((p, pi) => p.grid.forEach((c, i) => shown(c) && prevUp.add(pi + '-' + i)));
 
   if (s.phase === 'over' && !resultShown) { resultShown = true; setTimeout(showResult, 1600); }
+  sendStates();
 }
 
 // ---------- KI ----------
+// Getrennte Online-Spieler werden vom Computer (Mittel) vertreten, bis sie zurück sind
+const isBot = p => p.isAI || p.away;
+const botLevel = p => (p.isAI ? p.level : 'mittel');
 const wait = () => sleep(800 + Math.random() * 400);
 async function runAI() {
-  if (aiBusy || animating || !s || s.phase !== 'play' || !s.players[s.current].isAI) return;
+  if (isClient() || aiBusy || animating || !s) return;
+  if (s.phase === 'setup') return autoSetup();
+  if (s.phase !== 'play' || !isBot(s.players[s.current])) return;
   aiBusy = true; render();
   const game = s;
-  while (s === game && s.phase === 'play' && s.players[s.current].isAI) {
+  while (s === game && s.phase === 'play' && isBot(s.players[s.current])) {
     const pi = s.current, p = s.players[pi];
     await wait(); if (s !== game) break;
-    const src = AI.chooseSource(s, pi, p.level);
+    const src = AI.chooseSource(s, pi, botLevel(p));
     src === 'deck' ? await actDraw(pi) : await actTake(pi);
     await wait(); if (s !== game) break;
-    const o = AI.choosePlacement(s, pi, p.level);
+    const o = AI.choosePlacement(s, pi, botLevel(p));
     if (o.type === 'swap') await actSwap(pi, o.i);
     else { await actDiscardHand(pi); await sleep(250); if (s !== game) break; await actFlip(pi, o.i); }
   }
   aiBusy = false;
   if (s === game) render();
+}
+// Startphase: getrennte Spieler decken automatisch 2 Karten auf
+async function autoSetup() {
+  const todo = s.players.map((p, pi) => [p, pi]).filter(([p]) => p.away && p.setupFlips < 2);
+  if (!todo.length) return;
+  aiBusy = true;
+  const game = s;
+  for (const [p, pi] of todo) {
+    const hidden = p.grid.map((c, i) => (c.up ? -1 : i)).filter(i => i >= 0).sort(() => Math.random() - 0.5);
+    for (const i of hidden) {
+      if (s !== game || p.setupFlips >= 2) break;
+      await sleep(300);
+      await actSetupFlip(i, pi);
+    }
+  }
+  aiBusy = false;
+  if (s === game) { render(); runAI(); }
 }
 
 // ---------- Eingaben ----------
@@ -287,21 +332,35 @@ async function guard(fn) {
   animating = true;
   try { await fn(); } finally { animating = false; if (s) render(); runAI(); }
 }
-const myMove = () => s && s.phase === 'play' && s.current === ME && !aiBusy && !animating;
+const myMove = () => s && s.phase === 'play' && s.current === ME && !aiBusy && !animating && !pending;
+
+// Online-Client: Züge nicht selbst ausführen, sondern an den Host schicken.
+// Bis die Antwort kommt, ist die Bedienung gesperrt (pending).
+let pending = false, pendingTimer = 0;
+function sendAct(...acts) {
+  for (const a of acts) net.link.send({ t: 'act', ...a });
+  pending = true; clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(() => { pending = false; s && render(); }, 4000);
+  render();
+}
+function clearPending() { pending = false; clearTimeout(pendingTimer); }
 
 function onCell(i) {
-  if (!s || animating) return;
-  if (s.phase === 'setup') return guard(() => actSetupFlip(i));
+  if (!s || animating || pending) return;
+  if (s.phase === 'setup') {
+    if (isClient()) { const c = s.players[ME].grid[i]; if (!c.up && s.players[ME].setupFlips < 2) sendAct({ a: 'setup', i }); return; }
+    return guard(() => actSetupFlip(i));
+  }
   if (!myMove()) return;
-  if (s.mustFlip) return guard(() => actFlip(ME, i));
-  if (s.hand !== null) return guard(() => actSwap(ME, i));
+  if (s.mustFlip) return isClient() ? sendAct({ a: 'flip', i }) : guard(() => actFlip(ME, i));
+  if (s.hand !== null) return isClient() ? sendAct({ a: 'swap', i }) : guard(() => actSwap(ME, i));
 }
 function onSource(src) {
   if (!myMove()) return;
-  if (src === 'deck' && s.hand === null && !s.mustFlip) return guard(() => actDraw(ME));
+  if (src === 'deck' && s.hand === null && !s.mustFlip) return isClient() ? sendAct({ a: 'draw' }) : guard(() => actDraw(ME));
   if (src === 'discard') {
-    if (s.hand !== null) return guard(() => actDiscardHand(ME));
-    if (!s.mustFlip) return guard(() => actTake(ME));
+    if (s.hand !== null) return isClient() ? sendAct({ a: 'discardHand' }) : guard(() => actDiscardHand(ME));
+    if (!s.mustFlip) return isClient() ? sendAct({ a: 'take' }) : guard(() => actTake(ME));
   }
 }
 
@@ -339,12 +398,21 @@ document.addEventListener('pointerup', e => {
     if (d.el) d.el.style.opacity = '';
     const cancel = () => { d.ghost.remove(); render(); };
     if (!myMove()) return cancel();
+    if (isClient()) {
+      // Online: Aktionen an den Host; die Animation kommt mit seiner Antwort
+      const acts = d.kind === 'deck' ? (validCell ? [{ a: 'draw' }, { a: 'swap', i }] : onDisc ? [{ a: 'draw' }, { a: 'discardHand' }] : null)
+        : d.kind === 'discard' ? (validCell ? [{ a: 'take' }, { a: 'swap', i }] : null)
+        : validCell ? [{ a: 'swap', i }] : onDisc && s.handFrom === 'deck' ? [{ a: 'discardHand' }] : null;
+      d.ghost.remove();
+      if (acts) sendAct(...acts); else render();
+      return;
+    }
     if (d.kind === 'deck') {
-      if (validCell) guard(async () => { G.drawDeck(s, ME); hide = { hand: true }; render(); await actSwap(ME, i, src); });
-      else if (onDisc) guard(async () => { G.drawDeck(s, ME); hide = { hand: true }; render(); await actDiscardHand(ME, src); });
+      if (validCell) guard(async () => { doDraw(ME); hide = { hand: true }; render(); await actSwap(ME, i, src); });
+      else if (onDisc) guard(async () => { doDraw(ME); hide = { hand: true }; render(); await actDiscardHand(ME, src); });
       else cancel();
     } else if (d.kind === 'discard') {
-      if (validCell) guard(async () => { G.takeDiscard(s, ME); hide = { hand: true }; render(); await actSwap(ME, i, src); });
+      if (validCell) guard(async () => { doTake(ME); hide = { hand: true }; render(); await actSwap(ME, i, src); });
       else cancel();
     } else if (d.kind === 'hand') {
       if (validCell) guard(() => actSwap(ME, i, src));
@@ -381,12 +449,15 @@ function nameScreen() {
     const go = () => {
       const v = input.value.trim();
       if (!v) { err.textContent = 'Bitte gib einen Namen ein.'; return; }
-      myName = v.slice(0, 16); localStorage.setItem('samueljo.name', myName); menuScreen();
+      myName = v.slice(0, 16); localStorage.setItem('samueljo.name', myName);
+      if (inviteCode) { const c = inviteCode; inviteCode = ''; joinRoom(c); } else menuScreen();
     };
     input.addEventListener('keydown', e => e.key === 'Enter' && go());
-    box.append(h('h1', { textContent: 'SamuelJo' }), h('p', { textContent: 'Das Kartenspiel, bei dem die kleinste Summe gewinnt.' }),
+    const sub = h('p');
+    sub.textContent = inviteCode ? `Du wurdest in den Raum ${inviteCode} eingeladen. Wie heisst du?` : 'Das Kartenspiel, bei dem die kleinste Summe gewinnt.';
+    box.append(h('h1', { textContent: 'SamuelJo' }), sub,
       h('label', { htmlFor: 'nameInput', textContent: 'Dein Name' }), input, err,
-      h('button', { className: 'primary', textContent: 'Weiter', onclick: go }));
+      h('button', { className: 'primary', textContent: inviteCode ? 'Beitreten' : 'Weiter', onclick: go }));
     setTimeout(() => input.focus(), 50);
   });
 }
@@ -400,20 +471,29 @@ function menuScreen() {
       h('div', { className: 'row' }, h('div', {}, h('label', { htmlFor: 'aiCount', textContent: 'Gegner' }), count),
         h('div', {}, h('label', { htmlFor: 'aiLevel', textContent: 'Schwierigkeit' }), diff)),
       h('button', { className: 'primary', textContent: 'Gegen Computer', onclick: () => { setLevel(diff.value); start(+count.value); } }),
-      h('button', { textContent: 'Online spielen (folgt)', disabled: true }),
-      h('button', { className: 'ghost', textContent: 'Name ändern', onclick: nameScreen }));
+      h('button', { textContent: 'Online mit Freunden', onclick: onlineScreen }));
+    if (s && s.phase !== 'over') box.append(h('button', { className: 'ghost', textContent: 'Zurück zum Tisch', onclick: closeOverlay }));
+    if (net) box.append(h('button', { className: 'ghost', textContent: 'Online-Spiel verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));
+    box.append(h('button', { className: 'ghost', textContent: 'Name ändern', onclick: nameScreen }));
   });
 }
 
 const AI_NAMES = ['Computer', 'Robi', 'Kalkulus'];
 function start(n) {
-  document.querySelectorAll('.flyer').forEach(f => f.remove());
+  leaveOnline();
   const players = [{ name: myName }];
   for (let k = 0; k < n; k++) players.push({ name: n === 1 ? 'Computer' : AI_NAMES[k], isAI: true, level });
-  s = G.newGame(players);
-  rot = s.players.map(() => Array.from({ length: 12 }, () => +(Math.random() * 3 - 1.5).toFixed(2)));
+  begin(G.newGame(players));
   s.players.forEach((p, pi) => p.isAI && AI.chooseSetupFlips().forEach(i => G.setupFlip(s, pi, i)));
-  prevUp = new Set(); resultShown = false; aiBusy = false; animating = false; hide = {};
+  render();
+}
+// Neues Spiel auf den Tisch legen (lokal, als Host oder als Client)
+function begin(state, rotation = null) {
+  document.querySelectorAll('.flyer, .ghostcard').forEach(f => f.remove());
+  s = state;
+  rot = rotation || s.players.map(() => Array.from({ length: 12 }, () => +(Math.random() * 3 - 1.5).toFixed(2)));
+  prevUp = new Set(); resultShown = false; aiBusy = false; animating = false; hide = {}; drag = null;
+  clearPending();
   closeOverlay(); render();
 }
 
@@ -427,9 +507,14 @@ function showResult() {
       const li = h('li'); const a = h('span'); a.textContent = `${k + 1}. ${x.name}`;
       li.append(a, h('b', { textContent: G.fmt(x.score) })); list.append(li);
     });
-    box.append(title, sub, list,
-      h('button', { className: 'primary', textContent: 'Nochmal spielen', onclick: () => start(s.players.length - 1) }),
-      h('button', { className: 'ghost', textContent: 'Zum Tisch', onclick: closeOverlay }),
+    box.append(title, sub, list);
+    if (isClient()) {
+      const w = h('p'); w.textContent = `Warte, bis ${s.players[0].name} eine neue Runde startet …`; box.append(w);
+    } else {
+      box.append(h('button', { className: 'primary', textContent: 'Nochmal spielen',
+        onclick: () => (net ? hostStartGame() : start(s.players.length - 1)) }));
+    }
+    box.append(h('button', { className: 'ghost', textContent: 'Zum Tisch', onclick: closeOverlay }),
       h('button', { className: 'ghost', textContent: 'Menü', onclick: menuScreen }));
   });
 }
@@ -437,9 +522,341 @@ function showResult() {
 function setLevel(l) {
   level = l; localStorage.setItem('samueljo.level', l);
   document.querySelectorAll('#diff button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
-  if (s) { s.players.forEach(p => p.isAI && (p.level = l)); render(); }
+  if (s && !isClient()) { s.players.forEach(p => p.isAI && (p.level = l)); render(); }
+  if (net?.role === 'host' && !net.inGame) lobbyScreen();
 }
+
+// ================= Online =================
+// Ablauf: Host erstellt Raum (4-stelliger Code) → Freunde treten per Code oder Link bei → Lobby
+// → Host startet. Der Host prüft jeden Zug und schickt jedem nur, was er sehen darf.
+let inviteCode = '';
+const clientId = sessionStorage.getItem('samueljo.cid') || Math.random().toString(36).slice(2, 12);
+sessionStorage.setItem('samueljo.cid', clientId);
+const inviteLink = code => location.origin + location.pathname + '?raum=' + code;
+
+function leaveOnline() {
+  if (!net) return;
+  net.link?.destroy();
+  net = null; ME = 0; clearPending();
+  if (location.search.includes('raum=')) history.replaceState(null, '', location.pathname);
+  renderOnlinePanel();
+}
+
+function onlineScreen() {
+  overlay(box => {
+    const input = h('input', { id: 'codeInput', maxLength: 4, autocomplete: 'off', placeholder: 'z. B. K7QF' });
+    input.style.textTransform = 'uppercase'; input.style.letterSpacing = '.3em'; input.style.textAlign = 'center';
+    const err = h('div', { className: 'err' });
+    const go = () => {
+      const c = NET.cleanCode(input.value);
+      if (!NET.validCode(c)) { err.textContent = 'Der Code hat 4 Zeichen (Buchstaben und Ziffern).'; return; }
+      joinRoom(c);
+    };
+    input.addEventListener('keydown', e => e.key === 'Enter' && go());
+    box.append(h('h1', { textContent: 'Online' }),
+      h('p', { textContent: 'Erstelle einen Raum und schick deinen Freunden den Code oder den Link.' }),
+      h('button', { className: 'primary', textContent: 'Raum erstellen', onclick: createRoom }),
+      h('div', { className: 'or', textContent: 'oder einem Raum beitreten' }),
+      h('label', { htmlFor: 'codeInput', textContent: 'Raum-Code' }), input, err,
+      h('button', { textContent: 'Beitreten', onclick: go }),
+      h('button', { className: 'ghost', textContent: 'Zurück', onclick: menuScreen }));
+    setTimeout(() => input.focus(), 50);
+  });
+}
+
+function messageScreen(title, text, buttons = [['Zum Menü', () => { leaveOnline(); menuScreen(); }]]) {
+  overlay(box => {
+    const p = h('p'); p.textContent = text;
+    box.append(h('h1', { textContent: title }), p,
+      ...buttons.map(([t, fn], k) => h('button', { className: k ? 'ghost' : 'primary', textContent: t, onclick: fn })));
+  });
+}
+
+function copyInvite(btn) {
+  const url = inviteLink(net.code);
+  const done = () => { const t = btn.textContent; btn.textContent = 'Link kopiert'; setTimeout(() => (btn.textContent = t), 1600); };
+  navigator.clipboard?.writeText(url).then(done, () => window.prompt('Link kopieren:', url)) ?? window.prompt('Link kopieren:', url);
+}
+
+// Seitenleiste "Mit Freunden spielen"
+function renderOnlinePanel() {
+  const box = $('online'); box.replaceChildren();
+  if (!net) {
+    box.append(h('div', { className: 'note', textContent: 'Spiel mit bis zu 3 Freunden über einen 4-stelligen Code oder Link.' }),
+      h('button', { className: 'wide', textContent: 'Raum erstellen', onclick: createRoom }),
+      h('button', { className: 'wide ghost', textContent: 'Mit Code beitreten', onclick: onlineScreen }));
+    return;
+  }
+  if (!net.code) { box.append(h('div', { className: 'note', textContent: 'Verbinde …' })); return; }
+  const code = h('div', { className: 'roomcode' }); code.textContent = net.code;
+  const info = h('div', { className: 'note' });
+  if (net.role === 'host') {
+    const n = net.seats.filter(x => x.kind !== 'ai' && x.connected !== false).length;
+    info.textContent = `Raum-Code · ${n} ${n === 1 ? 'Person' : 'Personen'} verbunden`;
+    const b = h('button', { className: 'wide primary', textContent: 'Einladungslink kopieren' });
+    b.onclick = () => copyInvite(b);
+    box.append(info, code, b);
+  } else {
+    info.textContent = 'Verbunden mit Raum';
+    box.append(info, code);
+  }
+}
+
+// ---------- Host ----------
+function createRoom() {
+  leaveOnline();
+  net = { role: 'host', code: null, inGame: false, seats: [{ kind: 'me', name: myName, connected: true }] };
+  overlay(box => box.append(h('h1', { textContent: 'Online' }), h('p', { textContent: 'Raum wird erstellt …' })));
+  renderOnlinePanel();
+  try {
+    const mine = net;
+    net.link = NET.host({
+      onReady: code => { if (net !== mine) return; net.code = code; renderOnlinePanel(); if (!net.inGame) lobbyScreen(); },
+      onJoin: () => {},
+      onData: (id, d) => net === mine && hostData(id, d),
+      onLeave: id => net === mine && hostLeave(id),
+      onError: text => net === mine && messageScreen('Fehler', text),
+    });
+  } catch (e) { messageScreen('Fehler', e.message); }
+}
+
+function lobbySeats() {
+  return net.seats.map(x => ({ name: x.kind === 'ai' ? `${x.name} (Computer)` : x.name, host: x.kind === 'me' }));
+}
+function broadcastLobby() {
+  net.seats.forEach((x, k) => x.kind === 'human' && net.link.send(x.id, { t: 'lobby', code: net.code, players: lobbySeats(), you: k }));
+  if (!net.inGame) lobbyScreen();
+  renderOnlinePanel();
+}
+
+function lobbyScreen() {
+  if (!net) return;
+  overlay(box => {
+    const code = h('div', { className: 'roomcode big' }); code.textContent = net.code || '····';
+    const link = h('input', { value: net.code ? inviteLink(net.code) : '', readOnly: true, id: 'inviteInput' });
+    link.addEventListener('focus', () => link.select());
+    const copy = h('button', { className: 'primary', textContent: 'Einladungslink kopieren' }); copy.onclick = () => copyInvite(copy);
+    const list = h('ul', { className: 'plist' });
+    net.seats.forEach((x, k) => {
+      const li = h('li'); const nm = h('span');
+      nm.textContent = x.kind === 'ai' ? `${x.name} · Computer (${cap(level)})` : x.name + (x.kind === 'me' ? ' (du, Host)' : '');
+      li.append(nm);
+      if (x.kind === 'ai') li.append(h('button', { className: 'mini', textContent: 'Entfernen', onclick: () => { net.seats.splice(k, 1); broadcastLobby(); } }));
+      list.append(li);
+    });
+    for (let k = net.seats.length; k < 4; k++) list.append(h('li', { className: 'free', textContent: 'Freier Platz – warte auf Mitspieler …' }));
+    const addAI = h('button', { textContent: 'Computer hinzufügen', disabled: net.seats.length >= 4,
+      onclick: () => {
+        const used = new Set(net.seats.map(x => x.name));
+        net.seats.push({ kind: 'ai', name: AI_NAMES.find(n => !used.has(n)) || 'Computer' }); broadcastLobby();
+      } });
+    const go = h('button', { className: 'primary', textContent: 'Spiel starten', disabled: net.seats.length < 2, onclick: hostStartGame });
+    box.append(h('h1', { textContent: 'Dein Raum' }),
+      h('p', { textContent: 'Schick deinen Freunden den Code oder den Link. Sie erscheinen hier, sobald sie beitreten.' }),
+      code, h('label', { htmlFor: 'inviteInput', textContent: 'Einladungslink' }), link, copy, list,
+      h('div', { className: 'row' }, addAI, go),
+      h('button', { className: 'ghost', textContent: 'Raum schliessen', onclick: () => { leaveOnline(); menuScreen(); } }));
+  });
+}
+
+function snapFor() {
+  return {
+    players: s.players.map(p => ({ name: p.name, isAI: p.isAI, level: p.level, away: !!p.away, setupFlips: p.setupFlips,
+      grid: p.grid.map(c => ({ v: c.up || c.gone ? c.v : null, up: c.up, gone: c.gone })) })),
+    deckN: s.deck.length, discard: s.discard, current: s.current, phase: s.phase,
+    hand: s.hand, handFrom: s.handFrom, mustFlip: s.mustFlip, log: s.log.slice(0, 40), result: s.result,
+  };
+}
+// Nach jeder Darstellung: geänderten Zustand an alle verbundenen Mitspieler schicken
+function sendStates() {
+  if (!isHostGame()) return;
+  const str = JSON.stringify(snapFor());
+  for (const x of net.seats) {
+    if (x.kind !== 'human' || !x.connected || x.last === str) continue;
+    x.last = str; net.link.send(x.id, { t: 'state', state: JSON.parse(str) });
+  }
+}
+
+function hostStartGame() {
+  if (!net || net.role !== 'host') return;
+  net.seats = net.seats.filter(x => x.kind !== 'human' || x.connected);
+  if (net.seats.length < 2) { lobbyScreen(); return; }
+  net.inGame = true;
+  begin(G.newGame(net.seats.map(x => ({ name: x.name, isAI: x.kind === 'ai', level }))));
+  s.players.forEach((p, pi) => p.isAI && AI.chooseSetupFlips().forEach(i => G.setupFlip(s, pi, i)));
+  s.log.unshift('Online-Spiel gestartet.');
+  net.seats.forEach((x, k) => { x.last = null; if (x.kind === 'human') net.link.send(x.id, { t: 'start', me: k, rot, state: snapFor() }); });
+  renderOnlinePanel(); render();
+}
+
+function hostData(id, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello') {
+    const name = String(d.name || '').trim().slice(0, 16) || 'Gast';
+    const cid = String(d.cid || '').slice(0, 20);
+    // Wiederverbinden: gleicher Browser-Tab (cid) bekommt seinen alten Platz zurück
+    const back = net.seats.findIndex(x => x.kind === 'human' && x.cid === cid);
+    if (back >= 0 && net.inGame && s) {
+      const x = net.seats[back]; x.id = id; x.connected = true; x.last = null;
+      s.players[back].away = false;
+      s.log.unshift(`${x.name} ist wieder da.`);
+      net.link.send(id, { t: 'start', me: back, rot, state: snapFor() });
+      x.last = JSON.stringify(snapFor());
+      render(); renderOnlinePanel();
+      return;
+    }
+    if (net.inGame) return net.link.kick(id, { t: 'reject', text: 'Das Spiel in diesem Raum läuft schon.' });
+    if (back < 0 && net.seats.length >= 4) return net.link.kick(id, { t: 'reject', text: 'Der Raum ist voll (4 Spieler).' });
+    if (back >= 0) Object.assign(net.seats[back], { id, name, connected: true });
+    else net.seats.push({ kind: 'human', id, cid, name, connected: true });
+    return broadcastLobby();
+  }
+  if (d.t === 'act') {
+    const pi = net.seats.findIndex(x => x.kind === 'human' && x.id === id);
+    if (pi >= 0 && net.inGame) queueRemote(pi, d);
+  }
+}
+
+// Züge der Mitspieler der Reihe nach ausführen (mit denselben Animationen wie lokal)
+let remoteQ = Promise.resolve();
+function queueRemote(pi, d) {
+  const game = s;
+  remoteQ = remoteQ.then(async () => {
+    while ((animating || aiBusy) && s === game) await sleep(40);
+    if (s !== game || !net?.inGame) return;
+    animating = true;
+    let ok = false;
+    try { ok = await remoteAct(pi, d); } catch (e) { console.error(e); }
+    finally { animating = false; render(); runAI(); }
+    if (!ok) net.link.send(net.seats[pi].id, { t: 'nope' });
+  });
+}
+async function remoteAct(pi, d) {
+  const i = Number.isInteger(d.i) && d.i >= 0 && d.i < 12 ? d.i : -1;
+  switch (d.a) {
+    case 'setup': return i >= 0 && actSetupFlip(i, pi);
+    case 'draw': return s.current === pi && actDraw(pi);
+    case 'take': return s.current === pi && actTake(pi);
+    case 'discardHand': return s.current === pi && actDiscardHand(pi);
+    case 'swap': return i >= 0 && actSwap(pi, i);
+    case 'flip': return i >= 0 && actFlip(pi, i);
+    default: return false;
+  }
+}
+
+function hostLeave(id) {
+  const k = net.seats.findIndex(x => x.kind === 'human' && x.id === id);
+  if (k < 0) return;
+  const x = net.seats[k];
+  if (!net.inGame) { net.seats.splice(k, 1); broadcastLobby(); return; }
+  x.connected = false;
+  if (s && s.phase !== 'over') {
+    s.players[k].away = true;
+    s.log.unshift(`${x.name} hat die Verbindung verloren. Der Computer spielt, bis ${x.name} zurück ist.`);
+    render(); runAI();
+  }
+  renderOnlinePanel();
+}
+
+// ---------- Client ----------
+function joinRoom(code) {
+  leaveOnline();
+  net = { role: 'client', code, inGame: false };
+  history.replaceState(null, '', location.pathname + '?raum=' + code);
+  overlay(box => {
+    const p = h('p'); p.textContent = `Verbinde mit Raum ${code} …`;
+    box.append(h('h1', { textContent: 'Online' }), p,
+      h('button', { className: 'ghost', textContent: 'Abbrechen', onclick: () => { leaveOnline(); menuScreen(); } }));
+  });
+  renderOnlinePanel();
+  const mine = net;
+  try {
+    net.link = NET.join(code, {
+      onOpen: () => net === mine && net.link.send({ t: 'hello', name: myName, cid: clientId }),
+      onData: d => net === mine && clientData(d),
+      onClose: () => net === mine && hostGone(),
+      onError: text => net === mine && messageScreen('Keine Verbindung', text, [
+        ['Nochmal versuchen', () => joinRoom(code)], ['Zum Menü', () => { leaveOnline(); menuScreen(); }]]),
+    });
+  } catch (e) { messageScreen('Fehler', e.message); }
+}
+function hostGone() {
+  const name = s && net?.inGame ? s.players[0].name : 'Der Host';
+  net.link = null;
+  messageScreen('Verbindung beendet', `${name} hat das Spiel verlassen oder die Verbindung ist abgebrochen.`, [
+    ['Erneut verbinden', () => joinRoom(net.code)], ['Zum Menü', () => { leaveOnline(); menuScreen(); }]]);
+}
+
+// Nachrichten des Hosts strikt der Reihe nach abarbeiten (Animationen nacheinander)
+let clientQ = Promise.resolve();
+function clientData(d) {
+  if (d.t === 'bye') { net.link?.destroy(); return hostGone(); }
+  if (d.t === 'reject') { const c = net.code; leaveOnline(); return messageScreen('Beitreten nicht möglich', `${d.text} (Raum ${c})`); }
+  if (d.t === 'nope') { clearPending(); return s && render(); }
+  const mine = net;
+  clientQ = clientQ.then(() => net === mine && clientStep(d)).catch(e => console.error(e));
+}
+const fromSnap = st => ({ ...st, deck: Array(st.deckN).fill(null), lastLines: [], rng: Math.random });
+
+async function clientStep(d) {
+  if (d.t === 'lobby') { if (!net.inGame) clientLobby(d); return; }
+  if (d.t === 'start') {
+    net.inGame = true; ME = d.me;
+    begin(fromSnap(d.state), d.rot);
+    renderOnlinePanel();
+    return;
+  }
+  if (!s) return;
+  if (d.t === 'state') {
+    s = fromSnap(d.state); clearPending(); render();
+    return;
+  }
+  if (d.t === 'ev') {
+    clearPending();
+    animating = true;
+    try { await replay(d.ev); } finally { animating = false; }
+  }
+}
+
+// Zug des Hosts nachspielen: fehlende (bisher verdeckte) Werte eintragen, dann dieselbe Animation
+async function replay(ev) {
+  const p = s.players[ev.pi];
+  if (!p) return;
+  switch (ev.a) {
+    case 'draw':
+      if (!s.deck.length) { const top = s.discard.pop(); s.deck = s.discard.map(() => null); s.discard = [top]; }
+      if (!s.deck.length) s.deck = [null];
+      s.deck[s.deck.length - 1] = ev.v;
+      return actDraw(ev.pi);
+    case 'take': return actTake(ev.pi);
+    case 'discardHand': return actDiscardHand(ev.pi);
+    case 'swap': p.grid[ev.i].v = ev.old; return actSwap(ev.pi, ev.i);
+    case 'flip': p.grid[ev.i].v = ev.v; return actFlip(ev.pi, ev.i);
+    case 'setup': p.grid[ev.i].v = ev.v; return actSetupFlip(ev.i, ev.pi);
+  }
+}
+
+function clientLobby(d) {
+  overlay(box => {
+    const code = h('div', { className: 'roomcode big' }); code.textContent = d.code;
+    const list = h('ul', { className: 'plist' });
+    d.players.forEach((x, k) => {
+      const li = h('li'); const nm = h('span');
+      nm.textContent = x.name + (x.host ? ' (Host)' : '') + (k === d.you ? ' (du)' : '');
+      li.append(nm); list.append(li);
+    });
+    const host = d.players.find(x => x.host)?.name || 'der Host';
+    const p = h('p'); p.textContent = `Du bist drin! Warte, bis ${host} das Spiel startet.`;
+    box.append(h('h1', { textContent: 'Raum' }), p, code, list,
+      h('button', { className: 'ghost', textContent: 'Raum verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));
+  });
+}
+
+// ---------- Start ----------
 document.querySelectorAll('#diff button').forEach(b => b.addEventListener('click', () => setLevel(b.dataset.l)));
 $('btnMenu').addEventListener('click', menuScreen);
 setLevel(level);
-myName ? menuScreen() : nameScreen();
+renderOnlinePanel();
+inviteCode = NET.cleanCode(new URLSearchParams(location.search).get('raum'));
+if (!NET.validCode(inviteCode)) inviteCode = '';
+inviteCode || !myName ? nameScreen() : menuScreen();

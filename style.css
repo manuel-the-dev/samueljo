@@ -116,6 +116,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .rank li{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:#fff;margin-bottom:6px;border:1px solid var(--line)}
 .rank li:first-child{background:var(--acc);border-color:#8fd7a7}
 
+/* Online: Seitenleiste und Lobby */
+.online{display:flex;flex-direction:column;gap:8px}
+.online button.wide{width:100%}
+.roomcode{font-family:"Zilla Slab",serif;font-weight:700;font-size:30px;letter-spacing:.25em;text-align:center;
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 0 6px .25em}
+.roomcode.big{font-size:46px;margin:0 0 14px}
+.box .or{color:var(--mute);font-size:13px;margin:16px 0 10px}
+.plist{list-style:none;padding:0;margin:12px 0;text-align:left}
+.plist li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:4px 6px 4px 12px;
+  border-radius:10px;background:#fff;margin-bottom:6px;border:1px solid var(--line)}
+.plist li.free{background:transparent;border-style:dashed;color:var(--mute);font-size:13px}
+.box button.mini{width:auto;margin:0;font-size:13px}
+.box .row button{margin-top:0}
+
 /* Breitbild (16:9 usw.): alles passt ohne Scrollen, Stapel links neben dem eigenen Raster */
 @media (min-width:1000px) and (min-aspect-ratio:4/3){
   :root{--ch:clamp(76px, calc((100vh - var(--head) - 190px) / 5.15), 175px)}
