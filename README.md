@@ -13,11 +13,17 @@ Browser-Kartenspiel mit eigener Grafik (Regeln ähnlich wie Skyjo). Reines HTML/
 - Sobald jemand alle Karten aufgedeckt hat, ist das Spiel vorbei. Die niedrigste Summe gewinnt.
 - Ist der Stapel leer, wird die Ablage (ausser der obersten Karte) neu gemischt.
 
+## Auf dem iPhone
+1. In Safari https://manuel-the-dev.github.io/samueljo/ öffnen.
+2. Teilen-Knopf → „Zum Home-Bildschirm“. SamuelJo startet dann wie eine App, im Vollbild mit eigenem Icon.
+3. Hochformat verwenden; der ganze Tisch passt ohne Scrollen auf den Bildschirm. Schwierigkeit, Online und Verlauf liegen darunter.
+Hinweis: Die Home-Bildschirm-App hat einen eigenen Speicher; der Name muss dort einmal neu eingegeben werden.
+
 ## Mit Freunden spielen (online)
 1. Menü → „Online mit Freunden“ → „Raum erstellen“. Du bekommst einen 4-stelligen Code.
-2. Schick deinen Freunden den Code oder den Einladungslink (Button „Einladungslink kopieren“).
+2. Schick deinen Freunden den Code oder den Einladungslink (am Computer „Einladungslink kopieren“, auf dem Handy „Einladung teilen“ → WhatsApp, Nachrichten …).
 3. Freunde öffnen den Link (oder geben den Code ein) und tippen ihren Namen ein – sie erscheinen in deiner Lobby.
-4. Freie Plätze kannst du mit Computer-Gegnern füllen, dann „Spiel starten“ (2–4 Spieler).
+4. Freie Plätze kannst du mit Computer-Gegnern füllen, dann „Spiel starten“. Zu zweit ohne Computer geht auch (2–4 Spieler).
 
 Die Verbindung läuft direkt von Browser zu Browser (WebRTC über PeerJS); es braucht keinen eigenen Server.
 Verliert jemand die Verbindung, spielt der Computer für ihn weiter, bis er über denselben Link zurückkommt.

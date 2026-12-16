@@ -5,7 +5,7 @@
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // ohne I, O, 0, 1
 const PREFIX = 'samueljo-';
-const PING_MS = 2000, LOST_MS = 8000;
+const PING_MS = 2000, LOST_MS = 12000;   // iPhone: Safari pausiert Seiten im Hintergrund kurz
 
 export const newCode = () => Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
 export const cleanCode = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);

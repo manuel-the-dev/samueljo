@@ -210,7 +210,7 @@ function boardEl(pi, small) {
   if (p.isAI) nm.append(document.createTextNode(' · ' + cap(p.level)));
   if (p.away) nm.append(document.createTextNode(' · getrennt (Computer spielt)'));
   const pill = document.createElement('span'); pill.className = 'pill';
-  pill.append('Summe'); const sb = document.createElement('b'); sb.textContent = G.fmt(G.visibleSum(p)); pill.append(sb);
+  pill.append(h('span', { className: 'pl', textContent: 'Summe' })); const sb = document.createElement('b'); sb.textContent = G.fmt(G.visibleSum(p)); pill.append(sb);
   foot.append(nm, pill);
   wrap.append(grid, foot);
   return wrap;
@@ -494,8 +494,41 @@ function begin(state, rotation = null) {
   rot = rotation || s.players.map(() => Array.from({ length: 12 }, () => +(Math.random() * 3 - 1.5).toFixed(2)));
   prevUp = new Set(); resultShown = false; aiBusy = false; animating = false; hide = {}; drag = null;
   clearPending();
-  closeOverlay(); render();
+  closeOverlay(); fitPhone(); render();
 }
+
+// ---------- Handy-Layout ----------
+// Auf schmalen Bildschirmen (iPhone hochkant) die Kartengrössen so wählen, dass Gegner, Stapel und
+// eigenes Raster zusammen genau in die sichtbare Höhe passen (Safari-Leisten abgezogen).
+const phoneMQ = matchMedia('(max-width: 600px)');
+const VARS = ['--cw', '--ch', '--sw', '--sh', '--pw', '--ph', '--tableH', '--oppW'];
+function fitPhone() {
+  const root = document.documentElement.style;
+  if (!phoneMQ.matches) { VARS.forEach(k => root.removeProperty(k)); return; }
+  const vh = window.visualViewport?.height || innerHeight;
+  const head = document.querySelector('.top').getBoundingClientRect().height;
+  const H = vh - head, W = innerWidth - 24;
+  const n = Math.max(1, (s?.players.length || 2) - 1);
+  const cwWidth = W / 4.55;                                 // 4 Karten + Abstände in der Breite
+  const swWidth = (W - (n - 1) * 10) / n / 4.45;            // Gegner nebeneinander
+  const k = 0.55;                                           // Gegnerkarten höchstens 55 % so gross
+  // Höhe: Gegner 4.49·sw + Stapel 1.12·cw + eigenes Raster 4.55·cw + Namen/Abstände ≈ 120 px
+  let cw = Math.min(cwWidth, (H - 120) / (5.67 + 4.49 * k));
+  const sw = Math.min(k * cw, swWidth);
+  cw = Math.max(44, Math.min(cwWidth, (H - 120 - 4.49 * sw) / 5.67));
+  const px = v => v.toFixed(1) + 'px';
+  root.setProperty('--cw', px(cw)); root.setProperty('--ch', px(cw / 0.712));
+  root.setProperty('--sw', px(sw)); root.setProperty('--sh', px(sw / 0.712));
+  root.setProperty('--pw', px(cw * 0.8)); root.setProperty('--ph', px(cw * 0.8 / 0.712));
+  root.setProperty('--tableH', px(H));
+  // Gegner-Spalte: so breit wie die Karten, aber Platz für den Namen, wenn genug Breite da ist
+  root.setProperty('--oppW', px(Math.max(sw * 4.42, Math.min(170, (W - (n - 1) * 10) / n))));
+}
+let fitTimer = 0;
+const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitPhone(); s && !animating && render(); }, 120); };
+addEventListener('resize', refit);
+window.visualViewport?.addEventListener('resize', refit);
+addEventListener('orientationchange', refit);
 
 function showResult() {
   overlay(box => {
@@ -572,8 +605,15 @@ function messageScreen(title, text, buttons = [['Zum Menü', () => { leaveOnline
   });
 }
 
+// Auf Handys (Touch) das Teilen-Menü öffnen (WhatsApp, Nachrichten …), sonst Link kopieren
+const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
+const inviteLabel = () => (canShare() ? 'Einladung teilen' : 'Einladungslink kopieren');
 function copyInvite(btn) {
   const url = inviteLink(net.code);
+  if (canShare()) {
+    navigator.share({ title: 'SamuelJo', text: `Spiel SamuelJo mit mir! Raum-Code: ${net.code}`, url }).catch(() => {});
+    return;
+  }
   const done = () => { const t = btn.textContent; btn.textContent = 'Link kopiert'; setTimeout(() => (btn.textContent = t), 1600); };
   navigator.clipboard?.writeText(url).then(done, () => window.prompt('Link kopieren:', url)) ?? window.prompt('Link kopieren:', url);
 }
@@ -593,7 +633,7 @@ function renderOnlinePanel() {
   if (net.role === 'host') {
     const n = net.seats.filter(x => x.kind !== 'ai' && x.connected !== false).length;
     info.textContent = `Raum-Code · ${n} ${n === 1 ? 'Person' : 'Personen'} verbunden`;
-    const b = h('button', { className: 'wide primary', textContent: 'Einladungslink kopieren' });
+    const b = h('button', { className: 'wide primary', textContent: inviteLabel() });
     b.onclick = () => copyInvite(b);
     box.append(info, code, b);
   } else {
@@ -635,7 +675,7 @@ function lobbyScreen() {
     const code = h('div', { className: 'roomcode big' }); code.textContent = net.code || '····';
     const link = h('input', { value: net.code ? inviteLink(net.code) : '', readOnly: true, id: 'inviteInput' });
     link.addEventListener('focus', () => link.select());
-    const copy = h('button', { className: 'primary', textContent: 'Einladungslink kopieren' }); copy.onclick = () => copyInvite(copy);
+    const copy = h('button', { className: 'primary', textContent: inviteLabel() }); copy.onclick = () => copyInvite(copy);
     const list = h('ul', { className: 'plist' });
     net.seats.forEach((x, k) => {
       const li = h('li'); const nm = h('span');
@@ -759,12 +799,12 @@ function hostLeave(id) {
 }
 
 // ---------- Client ----------
-function joinRoom(code) {
+function joinRoom(code, again = false) {
   leaveOnline();
   net = { role: 'client', code, inGame: false };
   history.replaceState(null, '', location.pathname + '?raum=' + code);
   overlay(box => {
-    const p = h('p'); p.textContent = `Verbinde mit Raum ${code} …`;
+    const p = h('p'); p.textContent = again ? 'Verbindung unterbrochen – verbinde neu …' : `Verbinde mit Raum ${code} …`;
     box.append(h('h1', { textContent: 'Online' }), p,
       h('button', { className: 'ghost', textContent: 'Abbrechen', onclick: () => { leaveOnline(); menuScreen(); } }));
   });
@@ -780,9 +820,12 @@ function joinRoom(code) {
     });
   } catch (e) { messageScreen('Fehler', e.message); }
 }
+// Automatisch neu verbinden (z. B. nach kurzem App-Wechsel auf dem iPhone), höchstens 2-mal hintereinander
+let autoRetries = 0;
 function hostGone() {
   const name = s && net?.inGame ? s.players[0].name : 'Der Host';
   net.link = null;
+  if (net.inGame && autoRetries < 2) { autoRetries++; const c = net.code; setTimeout(() => joinRoom(c, true), 1500); return; }
   messageScreen('Verbindung beendet', `${name} hat das Spiel verlassen oder die Verbindung ist abgebrochen.`, [
     ['Erneut verbinden', () => joinRoom(net.code)], ['Zum Menü', () => { leaveOnline(); menuScreen(); }]]);
 }
@@ -801,7 +844,7 @@ const fromSnap = st => ({ ...st, deck: Array(st.deckN).fill(null), lastLines: []
 async function clientStep(d) {
   if (d.t === 'lobby') { if (!net.inGame) clientLobby(d); return; }
   if (d.t === 'start') {
-    net.inGame = true; ME = d.me;
+    net.inGame = true; ME = d.me; autoRetries = 0;
     begin(fromSnap(d.state), d.rot);
     renderOnlinePanel();
     return;
@@ -856,6 +899,7 @@ function clientLobby(d) {
 document.querySelectorAll('#diff button').forEach(b => b.addEventListener('click', () => setLevel(b.dataset.l)));
 $('btnMenu').addEventListener('click', menuScreen);
 setLevel(level);
+fitPhone();
 renderOnlinePanel();
 inviteCode = NET.cleanCode(new URLSearchParams(location.search).get('raum'));
 if (!NET.validCode(inviteCode)) inviteCode = '';

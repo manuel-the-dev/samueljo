@@ -25,7 +25,8 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
 - `ai.js` – KI-Gegner (leicht / mittel / schwer).
 - `ui.js` – Darstellung, Animationen (3D-Flip, Flugkarten), Antippen + Drag & Drop, Bildschirme.
 - `style.css` – Design; Kartengrösse skaliert mit der Fensterhöhe, eigenes Breitbild-Layout (16:9).
-- `index.html` – Grundgerüst.
+- `index.html` – Grundgerüst (inkl. iPhone-Meta-Tags). `manifest.webmanifest` + `icons/` – Home-Bildschirm-App.
+- Handy-Layout: CSS-Block „iPhone / Handy“ in style.css + `fitPhone()` in ui.js (Kartengrössen aus der sichtbaren Höhe).
 - `tests/run.mjs` – Node-Tests + KI-gegen-KI-Simulationen: `node tests/run.mjs`.
 - `net.js` – Online-Verbindung per PeerJS (Raum-Code, Host/Client, Herzschlag). Spielablauf online steht in `ui.js` (Abschnitt „Online“).
 

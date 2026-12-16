@@ -10,6 +10,13 @@ hochgeladenen Änderungen, den alten Ordner löschen und neu klonen (`git clone 
 Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
 
 ## Stand (17.12.2026)
+- **iPhone / Safari:** eigenes Hochformat-Layout (≤ 600 px): `fitPhone()` in ui.js berechnet die Kartengrössen aus der
+  sichtbaren Höhe, damit Gegner, Stapel und eigenes Raster ohne Scrollen passen (getestet 390×664 mit 3 Gegnern,
+  375×548 = iPhone SE mit 1 Gegner). Gegner nebeneinander, Hinweis neben der Hand-Karte. Notch/Home-Balken (safe-area),
+  Ziehen mit dem Finger scrollt nicht, Querformat-Hinweis. Home-Bildschirm-App: `manifest.webmanifest`, `icons/`
+  (Icon mit Swift gezeichnet). „Einladung teilen“ öffnet auf Handys das Teilen-Menü. Nach kurzem App-Wechsel
+  verbindet sich ein Mitspieler automatisch neu (höchstens 2-mal), Abbruch-Erkennung 12 s.
+  Noch nicht auf einem echten iPhone getestet (nur Browser-Emulation).
 - **Live:** https://manuel-the-dev.github.io/samueljo/ (GitHub Pages aus `main`, Repo öffentlich).
   Jeder Push auf `main` ist nach ca. 1 Minute online. Live-Test mit zwei Tabs: Beitreten per Link, Start, Züge ok.
   Kartenfotos (Bild 2/3) wurden vorher aus der ganzen Git-Geschichte entfernt (liegen lokal in `samueljo-referenz-privat/`).
@@ -33,7 +40,7 @@ Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
 - Tests: `node tests/run.mjs` (Linien, Neumischen, je 20 KI-Spiele pro Stufe) laufen fehlerfrei.
 
 ## Offen / nächste Schritte
-1. Online-Test über die Live-URL mit zwei Geräten (anderes Netz, z. B. Handy im Mobilfunk).
+1. Online-Test über die Live-URL mit zwei Geräten (anderes Netz, z. B. iPhone im Mobilfunk), auch als Home-Bildschirm-App.
 2. Headless-Browser-Tests (Namenseingabe, Drag & Drop, 390 px) automatisieren.
 
 ## Wünsche des Nutzers (immer beachten)
