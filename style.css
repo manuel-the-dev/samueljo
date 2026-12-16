@@ -57,7 +57,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .foot b{color:var(--ink)}
 .pill{background:#fff;border-radius:999px;padding:3px 12px;box-shadow:0 1px 3px rgba(20,50,74,.15);font-size:12px;color:var(--mute);white-space:nowrap}
 .pill b{font-size:15px;color:var(--ink);margin-left:4px}
-.board.active .foot > span:first-child b::after{content:" · am Zug";color:#2e9e58;font-weight:600}
+.board.active .foot > span:first-child b::after{content:" · ist dran";color:#2e9e58;font-weight:600}
 
 /* Karten – alle Masse relativ zur Kartengrösse */
 .card,.gap{--w:var(--cw);--h:var(--ch)}
@@ -74,16 +74,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
     repeating-linear-gradient(45deg,rgba(255,255,255,.09) 0 2px,transparent 2px 6px),
     repeating-linear-gradient(-45deg,rgba(0,0,0,.05) 0 2px,transparent 2px 6px)}
 .card .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-family:"Zilla Slab",serif;font-weight:700;font-size:calc(var(--h) * .34);color:#17191d;
+  font-family:"Zilla Slab",serif;font-weight:700;font-size:calc(var(--h) * .42);color:#17191d;
   text-shadow:0 0 10px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.8)}
 .card .ov{position:absolute;width:calc(var(--w) * .31);height:calc(var(--w) * .215);border-radius:50%;background:#fff;
   font-size:calc(var(--h) * .085);font-weight:700;display:flex;align-items:center;justify-content:center;color:#17191d;box-shadow:0 1px 1px rgba(0,0,0,.12)}
 .card .ov.tl{top:calc(var(--w) * .05);left:calc(var(--w) * .05)}
 .card .ov.br{bottom:calc(var(--w) * .05);right:calc(var(--w) * .05);transform:rotate(180deg)}
 /* Katzen-Design: Schriftzug oben, Zahl etwas höher, Katze unten als Logo */
-.card .n{bottom:38%}
-.card .brand{position:absolute;top:4%;left:0;right:0;text-align:center;font-family:"Zilla Slab",serif;font-weight:700;
-  font-size:calc(var(--w) * .17);line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);letter-spacing:.02em}
+.card .n{bottom:40%;top:2%}
 .card .cat{position:absolute;left:6%;right:6%;bottom:0;height:44%;background:bottom center/contain no-repeat;
   filter:drop-shadow(0 -1px 3px rgba(0,0,0,.25))}
 .v-neg .cat{background-image:url(katzen/karte-violett.png)}
@@ -91,11 +89,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .v-low .cat{background-image:url(katzen/karte-gruen.png)}
 .v-mid .cat{background-image:url(katzen/karte-gelb.png)}
 .v-high .cat{background-image:url(katzen/karte-rot.png)}
-.small .card .brand{display:none}
-.small .card .n{bottom:36%}
+.small .card .n{bottom:40%;top:0}
 /* Tisch-Deko: ein paar Katzen an zufälligen Stellen, dezent im Hintergrund */
 .deko{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.deko i{position:absolute;background:center/contain no-repeat;opacity:.2;filter:saturate(.8)}
+.deko i{position:absolute;background:center/contain no-repeat;opacity:.16;filter:saturate(.7)}
 .table > :not(.deko){position:relative;z-index:1}
 .v-neg{--c:#6e63c9}.v-zero{--c:#3fb0e0}.v-low{--c:#5bb548}.v-mid{--c:#f3c623}.v-high{--c:#e2493f}
 .card.back .in{background:linear-gradient(125deg,#6e63c9 0%,#3fb0e0 26%,#5bb548 50%,#f3c623 74%,#e2493f 100%)}

@@ -23,10 +23,9 @@ function cardEl(v, faceUp, r = 0) {
   d.style.setProperty('--r', r + 'deg');
   const inner = document.createElement('div'); inner.className = 'in'; d.append(inner);
   if (faceUp) {
-    // Vorderseite: oben „SamuelJo“, in der Mitte die Zahl, unten die Katze der Kartenfarbe
-    const brand = document.createElement('div'); brand.className = 'brand'; brand.textContent = 'SamuelJo';
+    // Vorderseite: oben die Zahl, unten die Katze der Kartenfarbe
     const cat = document.createElement('div'); cat.className = 'cat';
-    inner.append(brand, cat);
+    inner.append(cat);
     const n = document.createElement('div'); n.className = 'n'; n.textContent = G.fmt(v); d.append(n);
   }
   return d;
@@ -242,7 +241,7 @@ function hintText() {
   if (s.phase === 'over') return 'Spiel beendet';
   if (s.current !== ME) return s.players[s.current].away
     ? `Warte auf ${s.players[s.current].name} – Verbindung unterbrochen …`
-    : `${s.players[s.current].name} ist am Zug …`;
+    : `${s.players[s.current].name} ist dran …`;
   if (s.mustFlip) return `${me.name}, decke eine verdeckte Karte auf`;
   if (s.hand === null) return `${me.name}, du bist dran: Karte ziehen`;
   return s.handFrom === 'deck' ? 'In der Hand – auf eine Karte ziehen oder ablegen' : 'In der Hand – auf eine Karte ziehen';
@@ -483,23 +482,36 @@ function begin(state, rotation = null) {
 }
 
 // ---------- Tisch-Deko ----------
-// 7 Katzen an zufälligen Stellen (neu bei jedem Laden), möglichst nicht übereinander
+// Der ganze Tisch voller Katzen: Raster mit Zufallsversatz, alle 10 Katzen gemischt, passt sich der Grösse an
+const DEKO_N = 10;
 function placeDeko() {
-  const box = $('deko'); box.replaceChildren();
-  const spots = [];
-  for (let k = 0; k < 7; k++) {
-    let x, y, tries = 0;
-    do { x = Math.random() * 90; y = Math.random() * 85; tries++; }
-    while (tries < 30 && spots.some(([a, b]) => Math.abs(a - x) < 18 && Math.abs(b - y) < 22));
-    spots.push([x, y]);
+  const box = $('deko'), W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  const step = W < 600 ? 70 : 95;
+  const cols = Math.ceil(W / step) + 1, rows = Math.ceil(H / step) + 1;
+  const frag = document.createDocumentFragment();
+  let bag = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (!bag.length) bag = [...Array(DEKO_N).keys()].sort(() => Math.random() - .5);
     const i = document.createElement('i');
-    const size = 70 + Math.random() * 70;
-    Object.assign(i.style, { left: x + '%', top: y + '%', width: size + 'px', height: size + 'px',
-      backgroundImage: `url(katzen/deko-${(k % 5) + 1}.png)`, transform: `rotate(${(Math.random() * 40 - 20).toFixed(1)}deg)` });
-    box.append(i);
+    const size = step * (0.85 + Math.random() * 0.5);
+    const x = (c - 0.5 + (r % 2) * 0.5) * step + (Math.random() - .5) * step * .35;
+    const y = (r - 0.5) * step + (Math.random() - .5) * step * .35;
+    Object.assign(i.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px',
+      backgroundImage: `url(katzen/deko-${bag.pop() + 1}.png)`, transform: `rotate(${(Math.random() * 50 - 25).toFixed(1)}deg)` });
+    frag.append(i);
   }
+  box.replaceChildren(frag);
 }
-placeDeko();
+let dekoW = 0, dekoH = 0;
+function refitDeko() {
+  const b = $('deko');
+  // nur neu legen, wenn der Tisch deutlich grösser wurde (sonst flackert es beim Scrollen am Handy)
+  if (b.clientWidth > dekoW + 40 || b.clientHeight > dekoH + 40) { dekoW = b.clientWidth; dekoH = b.clientHeight; placeDeko(); }
+}
+refitDeko();
+addEventListener('resize', refitDeko);
+new ResizeObserver(refitDeko).observe($('table'));
 
 // ---------- Handy-Layout ----------
 // Auf schmalen Bildschirmen (iPhone hochkant) die Kartengrössen so wählen, dass Gegner, Stapel und
