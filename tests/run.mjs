@@ -40,3 +40,14 @@ for (const level of ['leicht', 'mittel', 'schwer']) {
   }
 }
 console.log('Alle Tests ok');
+
+// Versionsnummer überall gleich (sonst mischt der Browser alte und neue Dateien)
+{
+  const { readFileSync } = await import('node:fs');
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const all = ['index.html', 'ui.js', 'ai.js'].flatMap(f => [...read(f).matchAll(/\?v=(\d+)/g)].map(m => m[1]));
+  all.push(read('index.html').match(/<meta name="build" content="(\d+)">/)[1], read('ui.js').match(/const BUILD = '(\d+)';/)[1]);
+  assert.equal(new Set(all).size, 1, 'Versionsnummern unterschiedlich – node scripts/neue-version.mjs ausführen');
+  assert.ok(all.length >= 6);
+}
+

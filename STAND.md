@@ -67,3 +67,9 @@ Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
 - Schwierigkeit in der Seitenleiste nur, wenn ein Computer mitspielt oder mitspielen kann (`updDiff()` in ui.js);
   in Räumen ohne Computer und für Gäste ausgeblendet.
 
+## Fehler behoben: Online-Start hing (Dezember 2026)
+- Ursache: Browser-Zwischenspeicher (GitHub Pages, 10 Minuten) mischte alte Seite mit neuem Code → Absturz beim Start,
+  Gast blieb in der Lobby, aufgedeckte Karten hingen.
+- Lösung: Versionsnummer in Seite und allen Skripten (`scripts/neue-version.mjs` vor jedem Push), Selbstprüfung in ui.js
+  mit einmaligem Neuladen, Test für gleiche Nummern.
+

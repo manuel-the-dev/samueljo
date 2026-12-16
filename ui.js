@@ -1,7 +1,19 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js';
-import * as AI from './ai.js';
-import * as NET from './net.js';
+import * as G from './game.js?v=202612170054';
+import * as AI from './ai.js?v=202612170054';
+import * as NET from './net.js?v=202612170054';
+
+// Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
+// Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
+const BUILD = '202612170054';
+{
+  const pageBuild = document.querySelector('meta[name=build]')?.content;
+  if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {
+    sessionStorage.setItem('samueljo.reload', BUILD);
+    const u = new URL(location.href); u.searchParams.set('v', BUILD); location.replace(u);
+    throw new Error('Alte Version im Zwischenspeicher – lade neu');
+  }
+}
 
 const $ = id => document.getElementById(id);
 let ME = 0;          // eigener Platz im Spiel (Host und Einzelspiel: 0)
@@ -449,7 +461,7 @@ function nameScreen() {
 function updDiff() {
   let show = true;
   if (net) show = net.role === 'host' && (net.inGame ? !!s?.players.some(p => p.isAI) : !!net.seats?.some(x => x.kind === 'ai'));
-  $('diffBox').hidden = !show;
+  const box = $('diffBox'); if (box) box.hidden = !show;
 }
 
 function menuScreen() {

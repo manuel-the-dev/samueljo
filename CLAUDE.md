@@ -14,6 +14,10 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
 ## Sync mit GitHub (wichtig)
 - Repo: https://github.com/manuel-the-dev/samueljo (öffentlich). Live: https://manuel-the-dev.github.io/samueljo/
   Jeder Push auf `main` geht live – nur funktionierende Stände pushen (vorher `node tests/run.mjs`).
+- **Vor jedem Push `node scripts/neue-version.mjs`** (setzt eine neue Versionsnummer in index.html, ui.js, ai.js).
+  GitHub Pages lässt Dateien 10 Minuten im Browser-Zwischenspeicher; ohne neue Nummer mischt der Browser alte
+  und neue Dateien, und z. B. der Online-Start hängt. Passen Seite und Code nicht zusammen, lädt ui.js einmal neu.
+  Neue JS-Dateien immer mit `?v=<Nummer>` importieren (der Test prüft, dass alle Nummern gleich sind).
 - Der Nutzer arbeitet auf Windows-PC **und** MacBook. Deshalb:
   - **Zu Beginn jeder Sitzung** `git pull` ausführen.
   - **Nach jedem abgeschlossenen Arbeitsschritt** ohne Nachfrage committen und `git push` –
