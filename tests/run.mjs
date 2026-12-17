@@ -21,6 +21,20 @@ assert.equal(G.clearLines(g, []).length, 0);
 // Spalte mit nur noch 2 Karten zählt nicht
 g = [4,1,2,3, 4,5,6,7, 9,9,9,9].map(v => cell(v)); [8,9,10,11].forEach(k => (g[k].gone = true));
 assert.equal(G.clearLines(g, []).length, 0);
+// Spielende: nach dem Umdrehen werden Linien noch abgeräumt und zählen nicht
+{
+  const st = G.newGame([{ name: 'A' }, { name: 'B' }]);
+  st.phase = 'play'; st.current = 0;
+  st.players[0].grid = [1,1,1,1, 2,2,2,2, 3,3,3,0].map(v => cell(v)); st.players[0].grid[11].up = false;
+  st.players[1].grid = [9,5,6,7, 9,5,6,8, 9,4,3,2].map(v => cell(v, false));   // Spalte 9-9-9 verdeckt
+  st.players[1].grid[1].up = true;
+  st.deck.push(12);
+  assert.ok(G.drawDeck(st, 0)); assert.ok(G.discardAndFlip(st, 0, 11));
+  assert.equal(st.phase, 'over');
+  assert.deepEqual(st.players[1].grid.filter(c => c.gone).length, 3);
+  assert.equal(st.result.ranking.find(r => r.i === 1).score, 5+6+7+5+6+8+4+3+2);
+  assert.deepEqual(st.endLines.map(x => x.k).sort((a,b)=>a-b), [0,4,8]);
+}
 // Deck
 assert.equal(G.makeDeck().length, 150);
 // Neumischen

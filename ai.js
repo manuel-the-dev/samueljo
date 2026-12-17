@@ -1,5 +1,5 @@
 // SamuelJo – KI-Gegner (leicht / mittel / schwer)
-import { makeDeck, findLines, topDiscard, hiddenCount, visibleSum } from './game.js?v=202612180003';
+import { makeDeck, findLines, topDiscard, hiddenCount, visibleSum } from './game.js?v=202612180018';
 
 // Erwartungswert verdeckter Karten
 function estimate(s, level) {
@@ -41,6 +41,10 @@ function oppMin(s, pi, est) {
   return Math.min(...s.players.filter((_, k) => k !== pi).map(p => gridValue(p.grid, est)));
 }
 
+// Aufdecken kostet etwas: wer zu schnell aufdeckt, beendet das Spiel mit vielen unbekannten Karten.
+// Darum lieber offene hohe Karten verbessern und nur aufdecken, wenn es sich lohnt.
+const REVEAL = { leicht: 0, mittel: 1.8, schwer: 1.8 };
+
 // Liefert alle möglichen Platzierungen mit Bewertung
 function options(s, pi, v, from, level) {
   const p = s.players[pi], est = estimate(s, level), base = gridValue(p.grid, est);
@@ -53,13 +57,14 @@ function options(s, pi, v, from, level) {
       score += lineSetup(p.grid, i, v);
       if (c.up && helpsNext(s, pi, c.v)) score -= 2;
     }
+    if (!c.up) score -= REVEAL[level];
     const ends = g.every(x => x.gone || x.up);
     opts.push({ type: 'swap', i, score, ends, mine: gridValue(g, est) });
   });
   if (from === 'deck') {
     p.grid.forEach((c, i) => {
       if (c.up || c.gone) return;
-      let score = level === 'leicht' ? 0 : level === 'schwer' ? 1.5 : 0.3;
+      let score = (level === 'leicht' ? 0 : 0.3) - REVEAL[level];
       if (level === 'schwer' && helpsNext(s, pi, v)) score -= 2;
       const ends = hiddenCount(p) === 1;
       opts.push({ type: 'discardAndFlip', i, score, ends, mine: base });
@@ -98,8 +103,12 @@ function easyPlacement(s, pi, opts) {
   if (!flips.length) {                         // von der Ablage genommen: muss tauschen
     return worstVisible && g[worstVisible.i].v > v && Math.random() < 0.6 ? worstVisible : pick(hiddenSwaps.length ? hiddenSwaps : swaps);
   }
-  if (v <= 3) return worstVisible && g[worstVisible.i].v > v + 2 && Math.random() < 0.5 ? worstVisible : pick(hiddenSwaps.length ? hiddenSwaps : swaps);
-  if (v <= 7) return Math.random() < 0.45 && hiddenSwaps.length ? pick(hiddenSwaps) : pick(flips);
+  const better = worstVisible && g[worstVisible.i].v > v;
+  if (v <= 3) return better && Math.random() < 0.7 ? worstVisible : pick(hiddenSwaps.length ? hiddenSwaps : swaps);
+  if (v <= 7) {
+    if (better && g[worstVisible.i].v > v + 1 && Math.random() < 0.6) return worstVisible;
+    return Math.random() < 0.25 && hiddenSwaps.length ? pick(hiddenSwaps) : pick(flips);
+  }
   return Math.random() < 0.1 && hiddenSwaps.length ? pick(hiddenSwaps) : pick(flips);
 }
 

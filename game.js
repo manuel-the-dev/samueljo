@@ -112,7 +112,6 @@ export function discardAndFlip(s, pi, i) {
   return discardHand(s, pi) && flip(s, pi, i);
 }
 
-// Linien: Spalte mit 3 gleichen offenen Karten oder Reihe mit 4 gleichen offenen Karten
 // Linie = Spalte oder Reihe, deren noch liegende Karten (mindestens 3) alle offen und gleich sind.
 // Ist schon eine Spalte weg, reichen in einer Reihe also die 3 übrigen Karten.
 export function findLines(grid) {
@@ -148,6 +147,12 @@ function endTurn(s, pi) {
 
 function finish(s, closer) {
   for (const p of s.players) for (const c of p.grid) if (!c.gone) c.up = true;
+  // Nach dem Umdrehen werden Linien weiterhin abgeräumt (zählen dann nicht mehr)
+  s.endLines = [];
+  s.players.forEach((p, pi) => {
+    const removed = clearLines(p.grid, s.discard);
+    if (removed.length) { s.endLines.push(...removed.map(k => ({ pi, k }))); log(s, `${p.name}: Linie mit ${fmt(topDiscard(s))} abgeräumt.`); }
+  });
   s.phase = 'over';
   const ranking = s.players.map((p, i) => ({ i, name: p.name, score: totalSum(p) }))
     .sort((a, b) => a.score - b.score);

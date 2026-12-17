@@ -1,11 +1,11 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js?v=202612180003';
-import * as AI from './ai.js?v=202612180003';
-import * as NET from './net.js?v=202612180003';
+import * as G from './game.js?v=202612180018';
+import * as AI from './ai.js?v=202612180018';
+import * as NET from './net.js?v=202612180018';
 
 // Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
 // Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
-const BUILD = '202612180003';
+const BUILD = '202612180018';
 {
   const pageBuild = document.querySelector('meta[name=build]')?.content;
   if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {
@@ -21,7 +21,7 @@ let net = null;      // Online: { role:'host'|'client', link, code, ... }
 const isClient = () => net?.role === 'client';
 const isHostGame = () => net?.role === 'host' && net.inGame;
 const HAND_ROT = 6, DISC_ROT = -2;
-let s = null, rot = [], prevUp = new Set(), fading = new Set(), aiBusy = false, animating = false, resultShown = false;
+let s = null, rot = [], prevUp = new Set(), fading = new Set(), endHold = new Set(), endShown = false, aiBusy = false, animating = false, resultShown = false;
 let hide = {};   // während einer Animation ausgeblendete Elemente: {hand, discardTop, cell:'pi-i'}
 let level = localStorage.getItem('samueljo.level') || 'mittel';
 let myName = localStorage.getItem('samueljo.name') || '';
@@ -201,10 +201,10 @@ function boardEl(pi, small) {
   p.grid.forEach((c, i) => {
     const key = pi + '-' + i;
     let el;
-    if (c.gone && !fading.has(key)) { el = document.createElement('div'); el.className = 'gap'; }
+    if (c.gone && !fading.has(key) && !endHold.has(key)) { el = document.createElement('div'); el.className = 'gap'; }
     else {
       el = cardEl(c.v, shown(c), rot[pi][i]);
-      if (s.phase === 'over' && c.up && !prevUp.has(key) && !c.gone) {
+      if (s.phase === 'over' && c.up && !prevUp.has(key) && (!c.gone || endHold.has(key))) {
         el.classList.add('flip');
         el.addEventListener('animationend', () => el.classList.remove('flip'), { once: true });
       }
@@ -259,7 +259,17 @@ function hintText() {
   return s.handFrom === 'deck' ? 'In der Hand – auf eine Karte ziehen oder ablegen' : 'In der Hand – auf eine Karte ziehen';
 }
 
+// Spielende: Linien, die erst durch das Umdrehen entstehen, kurz zeigen und dann ausblenden
+function endLinesStep() {
+  if (s?.phase !== 'over' || endShown || !s.endLines?.length) return;
+  endShown = true;
+  endHold = new Set(s.endLines.map(x => x.pi + '-' + x.k));
+  setTimeout(() => { fading = endHold; endHold = new Set(); render();
+    setTimeout(() => { fading = new Set(); render(); }, 650); }, 1100);
+}
+
 function render() {
+  endLinesStep();
   const t = myTargets();
   const opp = $('opponents'); opp.replaceChildren();
   s.players.forEach((_, pi) => pi !== ME && opp.append(boardEl(pi, true)));
@@ -293,7 +303,7 @@ function render() {
   prevUp = new Set();
   s.players.forEach((p, pi) => p.grid.forEach((c, i) => shown(c) && prevUp.add(pi + '-' + i)));
 
-  if (s.phase === 'over' && !resultShown) { resultShown = true; setTimeout(showResult, 1600); }
+  if (s.phase === 'over' && !resultShown) { resultShown = true; setTimeout(showResult, s.endLines?.length ? 2600 : 1600); }
   sendStates();
 }
 
@@ -513,7 +523,7 @@ function begin(state, rotation = null) {
   document.querySelectorAll('.flyer, .ghostcard').forEach(f => f.remove());
   s = state;
   rot = rotation || s.players.map(() => Array.from({ length: 12 }, () => +(Math.random() * 3 - 1.5).toFixed(2)));
-  prevUp = new Set(); resultShown = false; aiBusy = false; animating = false; hide = {}; drag = null;
+  prevUp = new Set(); endHold = new Set(); endShown = false; resultShown = false; aiBusy = false; animating = false; hide = {}; drag = null;
   clearPending();
   closeOverlay(); fitPhone(); render();
 }
@@ -760,7 +770,7 @@ function snapFor() {
     players: s.players.map(p => ({ name: p.name, isAI: p.isAI, level: p.level, away: !!p.away, setupFlips: p.setupFlips,
       grid: p.grid.map(c => ({ v: c.up || c.gone ? c.v : null, up: c.up, gone: c.gone })) })),
     deckN: s.deck.length, discard: s.discard, current: s.current, phase: s.phase,
-    hand: s.hand, handFrom: s.handFrom, mustFlip: s.mustFlip, log: s.log.slice(0, 40), result: s.result,
+    hand: s.hand, handFrom: s.handFrom, mustFlip: s.mustFlip, log: s.log.slice(0, 40), result: s.result, endLines: s.endLines || [],
   };
 }
 // Nach jeder Darstellung: geänderten Zustand an alle verbundenen Mitspieler schicken

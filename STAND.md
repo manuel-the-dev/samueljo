@@ -97,3 +97,11 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
 - Messung mit `node tests/duell.mjs 1500` (1 gegen 1): Leicht gegen Mittel 25 %, Mittel gegen Schwer 37 %,
   Leicht gegen Schwer 17 % gewonnen (vorher Leicht gegen Schwer 43 %).
 
+## Spielende + weniger Aufdecken (Dezember 2026)
+- Nach dem Umdrehen am Ende werden Linien weiterhin abgeräumt und zählen nicht (`finish` in game.js, `s.endLines`).
+  Anzeige: Linie bleibt nach dem Umdrehen gut 1 s sichtbar, blendet aus, danach Ergebnis (`endLinesStep` in ui.js).
+- Bots decken seltener auf: Aufdecken kostet in der Bewertung (`REVEAL` in ai.js), offene hohe Karten werden lieber
+  verbessert. Aufdecken pro Zug vorher 67–77 %, jetzt Mittel/Schwer etwa 53–57 %; ein Spiel dauert ~16 statt ~13 Züge.
+  Ablegen + Aufdecken bleibt Regel (wer eine gezogene Karte ablegt, deckt auf).
+- Messung: `node tests/zuege.mjs` (Zugarten), `node tests/duell.mjs 1500` (Leicht/Mittel 28 %, Mittel/Schwer 42 %, Leicht/Schwer 26 %).
+
