@@ -12,6 +12,15 @@ assert.equal(G.clearLines(g, []).length, 6);
 // verdeckt zählt nicht
 g = [5,1,2,3, 5,4,6,7, 5,8,9,10].map(v => cell(v)); g[8].up = false;
 assert.equal(G.clearLines(g, []).length, 0);
+// Reihe mit nur noch 3 Karten (eine Spalte schon weg) wird abgeräumt
+g = [1,6,6,6, 2,3,4,5, 9,8,7,0].map(v => cell(v)); [0,4,8].forEach(k => (g[k].gone = true));
+assert.deepEqual(G.clearLines(g, []).sort((a,b)=>a-b), [1,2,3]);
+// … aber nicht, solange eine davon verdeckt ist
+g = [1,6,6,6, 2,3,4,5, 9,8,7,0].map(v => cell(v)); [0,4,8].forEach(k => (g[k].gone = true)); g[2].up = false;
+assert.equal(G.clearLines(g, []).length, 0);
+// Spalte mit nur noch 2 Karten zählt nicht
+g = [4,1,2,3, 4,5,6,7, 9,9,9,9].map(v => cell(v)); [8,9,10,11].forEach(k => (g[k].gone = true));
+assert.equal(G.clearLines(g, []).length, 0);
 // Deck
 assert.equal(G.makeDeck().length, 150);
 // Neumischen

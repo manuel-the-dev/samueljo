@@ -113,11 +113,16 @@ export function discardAndFlip(s, pi, i) {
 }
 
 // Linien: Spalte mit 3 gleichen offenen Karten oder Reihe mit 4 gleichen offenen Karten
+// Linie = Spalte oder Reihe, deren noch liegende Karten (mindestens 3) alle offen und gleich sind.
+// Ist schon eine Spalte weg, reichen in einer Reihe also die 3 übrigen Karten.
 export function findLines(grid) {
   const lines = [];
-  const same = idx => idx.every(k => grid[k].up && !grid[k].gone) && idx.every(k => grid[k].v === grid[idx[0]].v);
-  for (let c = 0; c < COLS; c++) { const idx = [c, c + 4, c + 8]; if (same(idx)) lines.push(idx); }
-  for (let r = 0; r < ROWS; r++) { const idx = [r * 4, r * 4 + 1, r * 4 + 2, r * 4 + 3]; if (same(idx)) lines.push(idx); }
+  const check = all => {
+    const idx = all.filter(k => !grid[k].gone);
+    if (idx.length >= 3 && idx.every(k => grid[k].up && grid[k].v === grid[idx[0]].v)) lines.push(idx);
+  };
+  for (let c = 0; c < COLS; c++) check([c, c + 4, c + 8]);
+  for (let r = 0; r < ROWS; r++) check([r * 4, r * 4 + 1, r * 4 + 2, r * 4 + 3]);
   return lines;
 }
 

@@ -1,11 +1,11 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js?v=202612171006';
-import * as AI from './ai.js?v=202612171006';
-import * as NET from './net.js?v=202612171006';
+import * as G from './game.js?v=202612172319';
+import * as AI from './ai.js?v=202612172319';
+import * as NET from './net.js?v=202612172319';
 
 // Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
 // Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
-const BUILD = '202612171006';
+const BUILD = '202612172319';
 {
   const pageBuild = document.querySelector('meta[name=build]')?.content;
   if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {
@@ -428,7 +428,7 @@ document.addEventListener('pointercancel', () => {
 
 // ---------- Bildschirme ----------
 function overlay(build) {
-  const o = $('overlay'); o.replaceChildren();
+  const o = $('overlay'); o.replaceChildren(); o.onclick = null;
   const box = document.createElement('div'); box.className = 'box'; o.append(box);
   build(box); o.classList.add('show');
 }
@@ -487,6 +487,11 @@ function menuScreen() {
       const code = h('div', { className: 'roomcode' }); code.textContent = net.code;
       top.push(h('h3', { className: 'mh', textContent: 'Raum-Code' }), code);
       if (net.role === 'host') { const b = h('button', { textContent: inviteLabel() }); b.onclick = () => copyInvite(b); top.push(b); }
+    }
+    if (s && s.phase !== 'over') {
+      // Läuft ein Spiel: nur „Zurück zum Tisch“ ist grün, und Tippen neben das Blatt schliesst das Menü
+      box.querySelector('button.primary').className = '';
+      $('overlay').onclick = e => e.target === e.currentTarget && closeOverlay();
     }
     if (top.length) box.querySelector('.row').before(...top, h('h3', { className: 'mh', textContent: 'Neues Spiel' }));
     if (net) box.append(h('button', { className: 'ghost', textContent: 'Raum verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));

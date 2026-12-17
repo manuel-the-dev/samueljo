@@ -75,3 +75,10 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
 - Lösung: Versionsnummer in Seite und allen Skripten (`scripts/neue-version.mjs` vor jedem Push), Selbstprüfung in ui.js
   mit einmaligem Neuladen, Test für gleiche Nummern.
 
+## Regel + App-Design (Dezember 2026)
+- Regel: Linie = Spalte/Reihe, deren noch liegende Karten (mind. 3) alle offen und gleich sind. Nach einer weggeräumten
+  Spalte reichen in einer Reihe also 3 gleiche (`findLines` in game.js, Tests in run.mjs).
+- Design: Glas-Kopfleiste mit App-Icon, Status-Chip (grün, wenn man dran ist), runder Menü-Knopf (drei Striche),
+  Hinweis als Sprechblase, Seitenleiste als Karten, Dialoge mit Unschärfe dahinter; am Handy als Blatt von unten.
+  Im Menü während eines Spiels nur „Zurück zum Tisch“ grün, Tippen daneben schliesst das Menü. Block „App-Design“ am Ende von style.css.
+

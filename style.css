@@ -186,7 +186,6 @@ body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
   .logo{font-size:20px}
   .status{font-size:13px;gap:8px;min-width:0}
   #turnInfo{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #btnMenu{padding:0 12px}
   .layout{min-height:0}
   .table{height:var(--tableH,auto);padding:8px 12px;gap:0;justify-content:space-evenly;overflow:hidden}
   .opponents{flex-wrap:nowrap;gap:10px}
@@ -220,3 +219,80 @@ body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
   .rotate{display:flex;position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#cfe5f3,#e3f1fa);
     align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px;font-weight:600;color:var(--ink)}
 }
+
+/* ===== App-Design =====
+   Ruhige, abgerundete Oberfläche wie eine Handy-App: Glas-Kopfleiste, Status-Chip, runder Menü-Knopf,
+   Dialoge als Karten (am Handy als Blatt von unten). Karten selbst bleiben unverändert. */
+:root{--glass:rgba(255,255,255,.72);--r-lg:26px;--r-md:16px;--shadow:0 1px 2px rgba(20,50,74,.08),0 10px 30px rgba(20,50,74,.12)}
+body{background:linear-gradient(160deg,#cfe5f3,#e3f1fa)}
+button{border-radius:14px;font-weight:500;transition:transform .12s ease,box-shadow .12s ease,background .12s}
+button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(180deg,#8fe0aa,#6fd08f);border:0;color:#0d3a1f;font-weight:700;
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 16px rgba(60,170,100,.35)}
+button.ghost{background:rgba(255,255,255,.8);border-color:transparent;box-shadow:0 1px 2px rgba(20,50,74,.1)}
+button:focus-visible{outline:3px solid #4cc77a;outline-offset:2px}
+
+/* Kopfleiste */
+.top{position:sticky;top:0;z-index:30;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);
+  border-bottom:0;box-shadow:0 1px 0 rgba(20,50,74,.08)}
+.brand{align-items:center;gap:10px}
+.appicon{width:36px;height:36px;border-radius:10px;box-shadow:0 2px 6px rgba(20,50,74,.25)}
+.logo{font-size:23px;letter-spacing:-.01em}
+.status{gap:10px}
+.chip{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.85);
+  box-shadow:0 1px 2px rgba(20,50,74,.1);font-size:14px;font-weight:500;color:var(--mute);transition:background .2s,color .2s}
+.chip:has(#turnInfo:empty){display:none}
+.chip .dot{width:8px;height:8px;background:#9db8cb}
+.chip .dot.on{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.chip:has(.dot.on){background:linear-gradient(180deg,#5fcf84,#3fb86a);color:#fff;box-shadow:0 4px 12px rgba(60,170,100,.35)}
+.iconbtn{width:44px;height:44px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.85);box-shadow:0 1px 2px rgba(20,50,74,.12);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.iconbtn span{display:block;width:18px;height:2px;border-radius:2px;background:var(--ink)}
+
+/* Tisch: Hinweis als Sprechblase */
+.hint{background:rgba(255,255,255,.85);border-radius:14px;padding:8px 12px;box-shadow:0 1px 2px rgba(20,50,74,.1);color:#1f5f93}
+.hint:empty{display:none}
+.lbl:not(.hint){font-weight:500}
+.pill{box-shadow:0 1px 2px rgba(20,50,74,.12)}
+
+/* Seitenleiste (Computer): Karten statt Linien */
+.side{background:transparent;border-left:0;padding:18px;gap:2px}
+.side h3{margin:14px 4px 8px}
+.side .seg{background:rgba(255,255,255,.7);border-radius:16px;box-shadow:0 1px 2px rgba(20,50,74,.08)}
+.seg button{border-radius:12px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,50,74,.18)}
+.online{background:rgba(255,255,255,.7);border-radius:var(--r-md);padding:12px;box-shadow:0 1px 2px rgba(20,50,74,.08)}
+.note{background:transparent;border:0;padding:2px 2px 4px}
+
+/* Dialoge */
+.overlay{background:rgba(18,50,74,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.overlay.show .box{animation:pop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:translateY(14px) scale(.97);opacity:0}}
+.box{background:rgba(250,253,255,.96);border:0;border-radius:var(--r-lg);box-shadow:0 30px 80px rgba(18,50,74,.3);padding:28px 24px}
+.box h1{letter-spacing:-.01em}
+.box input,.box select{border-radius:14px;min-height:50px;border-color:#d3e6f2;background:#fff;font-size:16px}
+.box button{min-height:50px}
+.box button.mini{min-height:44px}
+.box h3.mh{margin:16px 4px 6px}
+.menulog{background:#fff;border:0;border-radius:var(--r-md);box-shadow:0 1px 2px rgba(20,50,74,.08)}
+.roomcode{border:0;border-radius:var(--r-md);box-shadow:0 1px 2px rgba(20,50,74,.1)}
+.rank li,.plist li{border:0;border-radius:14px;box-shadow:0 1px 2px rgba(20,50,74,.08)}
+.rank li:first-child{background:linear-gradient(180deg,#8fe0aa,#6fd08f)}
+.plist li.free{box-shadow:none;border:1.5px dashed #b6d3e5}
+
+@media (max-width:600px){
+  .appicon{width:30px;height:30px;border-radius:8px}
+  .logo{font-size:20px}
+  .chip{font-size:13px;padding:0 12px;min-height:34px;max-width:52vw}
+  .chip #turnInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #turnInfo{max-width:none}
+  .hint{padding:6px 10px}
+  /* Dialog als Blatt von unten */
+  .overlay{align-items:flex-end;padding:calc(env(safe-area-inset-top) + 24px) 0 0}
+  .box{margin:auto 0 0;width:100%;border-radius:var(--r-lg) var(--r-lg) 0 0;padding:14px 18px calc(env(safe-area-inset-bottom) + 18px);
+    max-height:100%;overflow:auto}
+  .box::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#c5d9e6;margin:0 auto 14px}
+  @keyframes pop{from{transform:translateY(40px);opacity:.4}}
+}
+@media (prefers-reduced-motion:reduce){.overlay.show .box{animation:none}button{transition:none}}
+
