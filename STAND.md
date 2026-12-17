@@ -3,13 +3,15 @@
 Diese Datei ist das gemeinsame Gedächtnis zwischen Windows-PC und MacBook.
 Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochladen.
 
-## Wichtig für den Windows-PC (einmalig, seit 17.12.2026)
-Die Git-Geschichte wurde neu geschrieben (Kartenfotos entfernt). Ein normales `git pull` auf dem PC schlägt
-deshalb fehl oder holt die alten Commits zurück. Einmalig auf dem PC: Gibt es dort keine eigenen, nicht
-hochgeladenen Änderungen, den alten Ordner löschen und neu klonen (`git clone https://github.com/manuel-the-dev/samueljo.git`).
-Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
-
 ## Stand (17.12.2026)
+- **Online-Verbindung repariert (Windows-PC, 17.12.):** Zwischen zwei Laptops bzw. Laptop und iPhone kam keine Verbindung
+  zustande. Ursache: PeerJS/WebRTC braucht eine Direktverbindung; in Schul-WLANs und im Mobilfunk ist die blockiert, und die
+  kostenlosen Relay-Server (TURN von PeerJS, Open Relay, freestun) lieferten im Test keine Relay-Kandidaten.
+  Lösung: `net.js` schickt jetzt alles über öffentliche MQTT-Dienste per `wss://` (HiveMQ, Ersatz EMQX), mit eigenem
+  Mini-MQTT-Client; PeerJS ist entfernt. Schnittstelle zu ui.js unverändert. Getestet lokal mit zwei Tabs (getrennte
+  Speicher): Raum erstellen, Beitreten per Link, Lobby, Start, Aufdecken, Züge synchron, falscher Code → „Raum nicht gefunden“.
+  **Noch zu testen:** echte Geräte (Laptop ↔ Laptop, Laptop ↔ iPhone im Mobilfunk) über die Live-URL.
+- Windows-PC ist auf dem neuen Git-Stand (nach dem Umschreiben der Geschichte; der einmalige Hinweis dazu ist erledigt).
 - **iPhone / Safari:** eigenes Hochformat-Layout (≤ 600 px): `fitPhone()` in ui.js berechnet die Kartengrössen aus der
   sichtbaren Höhe, damit Gegner, Stapel und eigenes Raster ohne Scrollen passen (getestet 390×664 mit 3 Gegnern,
   375×548 = iPhone SE mit 1 Gegner). Gegner nebeneinander, Hinweis neben der Hand-Karte. Notch/Home-Balken (safe-area),
@@ -21,7 +23,7 @@ Sonst zuerst die Änderungen sichern. Danach diesen Abschnitt löschen.
 - **Live:** https://manuel-the-dev.github.io/samueljo/ (GitHub Pages aus `main`, Repo öffentlich).
   Jeder Push auf `main` ist nach ca. 1 Minute online. Live-Test mit zwei Tabs: Beitreten per Link, Start, Züge ok.
   Kartenfotos (Bild 2/3) wurden vorher aus der ganzen Git-Geschichte entfernt (liegen lokal in `samueljo-referenz-privat/`).
-- **Online-Multiplayer** (`net.js`, PeerJS): Raum erstellen → 4-stelliger Code (ohne I/O/0/1) und Einladungslink `?raum=CODE`.
+- **Online-Multiplayer** (`net.js`, seit 17.12. über MQTT statt PeerJS): Raum erstellen → 4-stelliger Code (ohne I/O/0/1) und Einladungslink `?raum=CODE`.
   Lobby zeigt beitretende Freunde, Host kann freie Plätze mit Computer füllen und startet (2–4 Spieler).
   Host hält den Zustand, prüft jeden Zug und schickt nur sichtbare Werte. Getrennte Spieler: Spiel wartet,
   Wiederverbinden über denselben Link (gleicher Tab). Meldungen bei Raum nicht gefunden / voll / läuft schon / Host weg.

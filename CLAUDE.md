@@ -32,7 +32,9 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
 - `index.html` – Grundgerüst (inkl. iPhone-Meta-Tags). `manifest.webmanifest` + `icons/` – Home-Bildschirm-App.
 - Handy-Layout: CSS-Block „iPhone / Handy“ in style.css + `fitPhone()` in ui.js (Kartengrössen aus der sichtbaren Höhe).
 - `tests/run.mjs` – Node-Tests + KI-gegen-KI-Simulationen: `node tests/run.mjs`.
-- `net.js` – Online-Verbindung per PeerJS (Raum-Code, Host/Client, Herzschlag). Spielablauf online steht in `ui.js` (Abschnitt „Online“).
+- `net.js` – Online-Verbindung über öffentliche MQTT-Dienste per WebSocket (eigener Mini-MQTT-Client, keine Bibliothek;
+  HiveMQ, Ersatz EMQX). Raum-Code, Host/Client, Herzschlag. Nicht zurück auf PeerJS/WebRTC wechseln: Direktverbindungen
+  scheitern zwischen Geräten (Schul-WLAN, Mobilfunk), kostenlose TURN-Server liefern keine Relay-Kandidaten (geprüft 17.12.2026). Spielablauf online steht in `ui.js` (Abschnitt „Online“).
 
 ## Konventionen
 - Texte im Spiel und Kommentare auf Deutsch (Schweizer Schreibweise mit „ss“).

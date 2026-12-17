@@ -1,11 +1,11 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js?v=202612170054';
-import * as AI from './ai.js?v=202612170054';
-import * as NET from './net.js?v=202612170054';
+import * as G from './game.js?v=202612171006';
+import * as AI from './ai.js?v=202612171006';
+import * as NET from './net.js?v=202612171006';
 
 // Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
 // Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
-const BUILD = '202612170054';
+const BUILD = '202612171006';
 {
   const pageBuild = document.querySelector('meta[name=build]')?.content;
   if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {

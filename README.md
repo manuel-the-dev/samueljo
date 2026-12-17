@@ -25,7 +25,8 @@ Hinweis: Die Home-Bildschirm-App hat einen eigenen Speicher; der Name muss dort 
 3. Freunde öffnen den Link (oder geben den Code ein) und tippen ihren Namen ein – sie erscheinen in deiner Lobby.
 4. Freie Plätze kannst du mit Computer-Gegnern füllen, dann „Spiel starten“. Zu zweit ohne Computer geht auch (2–4 Spieler).
 
-Die Verbindung läuft direkt von Browser zu Browser (WebRTC über PeerJS); es braucht keinen eigenen Server.
+Die Verbindung läuft über einen kostenlosen öffentlichen Nachrichten-Dienst (MQTT über eine sichere WebSocket-Verbindung,
+HiveMQ, als Ersatz EMQX). Das klappt in jedem WLAN und im Mobilfunk; es braucht keinen eigenen Server.
 Verliert jemand die Verbindung, wartet das Spiel, bis er über denselben Link zurückkommt.
 
 ## Starten
@@ -57,3 +58,7 @@ In Claude Code reicht: „hol den neuesten Stand“ bzw. „lade meine Änderung
 - Änderungen auf `main` sind nach ca. 1 Minute live.
 - Online: Der Host hält den Spielzustand und prüft alle Züge; andere sehen keine verdeckten Werte.
 - Raum-Codes ohne I, O, 0 und 1, damit nichts verwechselt wird.
+- Online-Verbindung über MQTT statt PeerJS (17.12.2026): Direktverbindungen (WebRTC) scheiterten zwischen zwei Geräten
+  (Schul-WLAN, Mobilfunk), und die kostenlosen Relay-Server (TURN) von PeerJS und anderen funktionieren nicht.
+  Die öffentlichen Dienste sind ohne Konto nutzbar; wer den Raum-Code kennt, könnte mitlesen – gesendet wird aber nur,
+  was die Spieler ohnehin sehen.
