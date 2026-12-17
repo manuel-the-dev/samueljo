@@ -1,11 +1,11 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js?v=202612172319';
-import * as AI from './ai.js?v=202612172319';
-import * as NET from './net.js?v=202612172319';
+import * as G from './game.js?v=202612172344';
+import * as AI from './ai.js?v=202612172344';
+import * as NET from './net.js?v=202612172344';
 
 // Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
 // Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
-const BUILD = '202612172319';
+const BUILD = '202612172344';
 {
   const pageBuild = document.querySelector('meta[name=build]')?.content;
   if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {
@@ -529,7 +529,8 @@ function placeDeko() {
   const frag = document.createDocumentFragment();
   let bag = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    if (!bag.length) bag = [...Array(DEKO_N).keys()].sort(() => Math.random() - .5);
+    // Katze 1 (die sabbernde) kommt doppelt in den Beutel, damit man sie öfter sieht
+    if (!bag.length) bag = [0, ...Array(DEKO_N).keys()].sort(() => Math.random() - .5);
     const i = document.createElement('i');
     const size = step * (0.85 + Math.random() * 0.5);
     const x = (c - 0.5 + (r % 2) * 0.5) * step + (Math.random() - .5) * step * .35;

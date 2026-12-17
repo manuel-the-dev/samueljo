@@ -82,3 +82,9 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
   Hinweis als Sprechblase, Seitenleiste als Karten, Dialoge mit Unschärfe dahinter; am Handy als Blatt von unten.
   Im Menü während eines Spiels nur „Zurück zum Tisch“ grün, Tippen daneben schliesst das Menü. Block „App-Design“ am Ende von style.css.
 
+## Logo + sabbernde Katze (Dezember 2026)
+- Neues App-Icon (`icons/`): alle 10 Katzen als Gruppenfoto, die sabbernde vorne in der Mitte (Swift-Skript, nicht im Repo).
+- Grüne Karten (1–4): sabbernde Katze, zugeschnitten auf Kopf und Speichelfaden (`katzen/karte-gruen-sabber.png`).
+- Hintergrund: die sabbernde Katze kommt doppelt so oft vor.
+- Icons in index.html mit `?v=` versioniert (neue-version.mjs setzt die Nummer mit).
+
