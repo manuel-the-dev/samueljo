@@ -88,3 +88,12 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
 - Hintergrund: die sabbernde Katze kommt doppelt so oft vor.
 - Icons in index.html mit `?v=` versioniert (neue-version.mjs setzt die Nummer mit).
 
+## Computer-Gegner überarbeitet (Dezember 2026)
+- Leicht = Anfänger (`easyPlacement` in ai.js): plant keine Linien, tauscht oft blind gegen verdeckte Karten,
+  legt hohe Karten meist ab, macht ab und zu einen unachtsamen Zug, nimmt fast nur Karten ≤ 1 von der Ablage.
+- Mittel: gut überlegt, aber etwa jeder dritte Zug ist ein Anfängerzug (`MID_EASY = 0.35`), nie ein Zug,
+  der das Spiel beendet, obwohl es hinten liegt.
+- Schwer: zählt Karten, deckt etwas lieber auf, nimmt nur sehr gute Karten von der Ablage.
+- Messung mit `node tests/duell.mjs 1500` (1 gegen 1): Leicht gegen Mittel 25 %, Mittel gegen Schwer 37 %,
+  Leicht gegen Schwer 17 % gewonnen (vorher Leicht gegen Schwer 43 %).
+

@@ -1,5 +1,5 @@
 // SamuelJo – KI-Gegner (leicht / mittel / schwer)
-import { makeDeck, findLines, topDiscard, hiddenCount, visibleSum } from './game.js?v=202612172344';
+import { makeDeck, findLines, topDiscard, hiddenCount, visibleSum } from './game.js?v=202612180003';
 
 // Erwartungswert verdeckter Karten
 function estimate(s, level) {
@@ -59,7 +59,7 @@ function options(s, pi, v, from, level) {
   if (from === 'deck') {
     p.grid.forEach((c, i) => {
       if (c.up || c.gone) return;
-      let score = level === 'leicht' ? 0 : 0.3;
+      let score = level === 'leicht' ? 0 : level === 'schwer' ? 1.5 : 0.3;
       if (level === 'schwer' && helpsNext(s, pi, v)) score -= 2;
       const ends = hiddenCount(p) === 1;
       opts.push({ type: 'discardAndFlip', i, score, ends, mine: base });
@@ -75,21 +75,42 @@ function options(s, pi, v, from, level) {
 export function chooseSource(s, pi, level) {
   const top = topDiscard(s);
   if (top === undefined) return 'deck';
-  if (level === 'leicht') return top <= 0 || Math.random() < 0.05 ? 'discard' : 'deck';
+  // Leicht: nimmt nur ganz kleine Karten von der Ablage, und auch die nicht immer
+  if (level === 'leicht') return (top <= 1 && Math.random() < 0.7) || Math.random() < 0.05 ? 'discard' : 'deck';
   const best = Math.max(...options(s, pi, top, 'discard', level).map(o => o.score));
   const completes = s.players[pi].grid.some((c, i) => !c.gone &&
     afterPlace(s.players[pi].grid, i, top).filter(x => x.gone).length > s.players[pi].grid.filter(x => x.gone).length);
   if (level === 'mittel') return (top <= 4 && best > 0) || completes ? 'discard' : 'deck';
-  return best >= 3 || completes ? 'discard' : 'deck';
+  return best >= 5 || completes ? 'discard' : 'deck';
+}
+
+// Leicht = Anfänger: schaut nur auf die eigene Karte in der Hand, plant keine Linien,
+// tauscht oft blind gegen verdeckte Karten und macht ab und zu einfach irgendwas.
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const MID_EASY = 0.35;
+function easyPlacement(s, pi, opts) {
+  const v = s.hand, g = s.players[pi].grid;
+  const swaps = opts.filter(o => o.type === 'swap');
+  const flips = opts.filter(o => o.type === 'discardAndFlip');
+  const hiddenSwaps = swaps.filter(o => !g[o.i].up);
+  const worstVisible = swaps.filter(o => g[o.i].up).sort((a, b) => g[b.i].v - g[a.i].v)[0];
+  if (Math.random() < 0.15) return pick(flips.length && Math.random() < 0.5 ? flips : swaps);   // Unachtsam
+  if (!flips.length) {                         // von der Ablage genommen: muss tauschen
+    return worstVisible && g[worstVisible.i].v > v && Math.random() < 0.6 ? worstVisible : pick(hiddenSwaps.length ? hiddenSwaps : swaps);
+  }
+  if (v <= 3) return worstVisible && g[worstVisible.i].v > v + 2 && Math.random() < 0.5 ? worstVisible : pick(hiddenSwaps.length ? hiddenSwaps : swaps);
+  if (v <= 7) return Math.random() < 0.45 && hiddenSwaps.length ? pick(hiddenSwaps) : pick(flips);
+  return Math.random() < 0.1 && hiddenSwaps.length ? pick(hiddenSwaps) : pick(flips);
 }
 
 export function choosePlacement(s, pi, level) {
   let opts = options(s, pi, s.hand, s.handFrom, level);
-  if (level === 'leicht') {
-    const swaps = opts.filter(o => o.type === 'swap').sort((a, b) => b.score - a.score);
-    const flips = opts.filter(o => o.type === 'discardAndFlip');
-    if (swaps[0] && (swaps[0].score >= 5 || !flips.length)) return swaps[0];
-    return flips[Math.floor(Math.random() * flips.length)];
+  if (level === 'leicht') return easyPlacement(s, pi, opts);
+  // Mittel: meistens gut überlegt, aber etwa jeder dritte Zug ist ein Anfängerzug
+  // (nie einer, der das Spiel beendet, obwohl man hinten liegt)
+  if (level === 'mittel' && Math.random() < MID_EASY) {
+    const e = easyPlacement(s, pi, opts);
+    if (e.score > -10) return e;
   }
   if (level === 'mittel' && s.hand >= 9 && s.handFrom === 'deck') {
     const flips = opts.filter(o => o.type === 'discardAndFlip' && o.score > -10);
