@@ -1,11 +1,11 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js?v=202612251457';
-import * as AI from './ai.js?v=202612251457';
-import * as NET from './net.js?v=202612251457';
+import * as G from './game.js?v=202612251501';
+import * as AI from './ai.js?v=202612251501';
+import * as NET from './net.js?v=202612251501';
 
 // Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
 // Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
-const BUILD = '202612251457';
+const BUILD = '202612251501';
 {
   const pageBuild = document.querySelector('meta[name=build]')?.content;
   if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {
@@ -970,13 +970,14 @@ function clientLobby(d) {
 
 // ---------- Wer ist online: Liste, Anfragen, Annehmen/Ablehnen ----------
 const ASK_MS = 45000;            // so lange bleibt eine Anfrage offen
-let who = [];                    // andere Spieler: { id, n, st, p, mit }
+let online = [];                 // alle anderen Verbindungen: { id, n, st, p, mit }
+let who = [];                    // davon angezeigt: ohne den eigenen Namen (zweiter Tab, eigenes Handy …)
 const asked = new Map();         // von mir gestellte Anfragen: id -> 'wait' | Text der Antwort
 const askTimers = new Map();
 let incoming = [];               // Anfragen an mich: { id, n, timer }
 let waitingForCode = [];         // angenommen, Raum wird noch erstellt
 
-const people = NET.presence({ onList: l => { who = l; renderWho(); }, onPost });
+const people = NET.presence({ onList: l => { online = l; renderWho(); }, onPost });
 
 function myStatus() {
   const others = () => (s?.players || []).filter((_, k) => k !== ME).map(p => p.name).join(', ').slice(0, 60);
@@ -1002,6 +1003,8 @@ addEventListener('pagehide', () => { people.stop(); lastStatus = ''; });
 addEventListener('pageshow', tellStatus);
 
 function renderWho() {
+  const own = myName.trim().toLowerCase();
+  who = online.filter(x => x.n.toLowerCase() !== own);
   const badge = $('whoCount'); badge.hidden = !who.length; badge.textContent = who.length;
   // Nur neu zeichnen, wenn sich etwas geändert hat (sonst verschwindet ein Knopf unter dem Finger)
   const sig = JSON.stringify([who.map(x => [x.id, x.n, x.st, x.p, x.mit]), [...asked], !!net]);

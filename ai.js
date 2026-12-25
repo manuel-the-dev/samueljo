@@ -1,5 +1,5 @@
 // SamuelJo – KI-Gegner (leicht / mittel / schwer)
-import { makeDeck, findLines, topDiscard, hiddenCount, visibleSum } from './game.js?v=202612251457';
+import { makeDeck, findLines, topDiscard, hiddenCount, visibleSum } from './game.js?v=202612251501';
 
 // Erwartungswert verdeckter Karten
 function estimate(s, level) {

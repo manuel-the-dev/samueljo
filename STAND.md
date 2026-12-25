@@ -114,3 +114,4 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
 - Namen und Status laufen über den öffentlichen Nachrichten-Dienst, sind also für alle auf der Seite sichtbar (so gewünscht).
 - Getestet mit 3 Tabs: ablehnen, annehmen, dritter tritt bei, Spielstart, Seite schliessen.
 - style.css hat jetzt auch eine Versionsnummer in index.html.
+- Der eigene Name wird in der Liste nie angezeigt (auch nicht vom zweiten Tab oder eigenen Handy); Vergleich über den Namen.
