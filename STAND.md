@@ -115,3 +115,5 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
 - Getestet mit 3 Tabs: ablehnen, annehmen, dritter tritt bei, Spielstart, Seite schliessen.
 - style.css hat jetzt auch eine Versionsnummer in index.html.
 - Der eigene Name wird in der Liste nie angezeigt (auch nicht vom zweiten Tab oder eigenen Handy); Vergleich über den Namen.
+- Geister-Einträge behoben: „sarsel“ blieb nach dem Schliessen stehen. Jetzt ohne Lebenszeichen nach 50 s weg, alte Einträge
+  werden nicht gezeigt und gelöscht, und wer die Seite über 1 Minute im Hintergrund hat, gilt nicht mehr als online.

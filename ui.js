@@ -1,11 +1,11 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js?v=202612251501';
-import * as AI from './ai.js?v=202612251501';
-import * as NET from './net.js?v=202612251501';
+import * as G from './game.js?v=202612251506';
+import * as AI from './ai.js?v=202612251506';
+import * as NET from './net.js?v=202612251506';
 
 // Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
 // Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
-const BUILD = '202612251501';
+const BUILD = '202612251506';
 {
   const pageBuild = document.querySelector('meta[name=build]')?.content;
   if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {
@@ -991,16 +991,23 @@ const statusText = x => ({
   spiel: x.mit ? `spielt online mit ${x.mit}` : 'spielt online', gast: x.mit ? `wartet im Raum von ${x.mit}` : 'wartet in einem Raum',
 }[x.st] || 'ist im Menü');
 
-let lastStatus = '';
+let lastStatus = '', away = false, awayTimer = null;
+const goAway = () => { away = true; people.stop(); lastStatus = ''; online = []; renderWho(); };
 function tellStatus() {
-  if (!myName) return;
+  if (!myName || away) return;
   const me = { n: myName, ...myStatus() }, str = JSON.stringify(me);
   if (str === lastStatus) return;
   lastStatus = str; people.set(me); renderWho();
 }
 setInterval(tellStatus, 1000);
-addEventListener('pagehide', () => { people.stop(); lastStatus = ''; });
-addEventListener('pageshow', tellStatus);
+addEventListener('pagehide', goAway);
+addEventListener('pageshow', () => { away = false; tellStatus(); });
+// Seite länger als 1 Minute im Hintergrund (anderer Tab, App gewechselt): nicht mehr als online zeigen
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(awayTimer);
+  if (document.hidden) awayTimer = setTimeout(goAway, 60000);
+  else { away = false; tellStatus(); }
+});
 
 function renderWho() {
   const own = myName.trim().toLowerCase();

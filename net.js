@@ -73,6 +73,8 @@ class Mqtt {
   raw(p) { if (this.ws?.readyState === 1) this.ws.send(p); }
   subscribe(topic) { const id = this.pid++ & 0xffff || 1; this.raw(packet(0x82, [id >> 8, id & 255, ...str(topic), 0])); }
   publish(topic, payload, retain = false) { this.raw(packet(0x30 | (retain ? 1 : 0), [...str(topic), ...enc.encode(payload)])); }
+  // Ohne Abschied trennen: dann löscht der Dienst den Eintrag zusätzlich selbst (Testament), falls das Löschen nicht mehr ankam
+  drop() { this.up = false; clearInterval(this.keep); try { this.ws?.close(); } catch { /* egal */ } }
   close() { this.up = false; clearInterval(this.keep); this.raw(packet(0xE0, [])); try { this.ws?.close(); } catch { /* egal */ } }
 }
 
@@ -235,13 +237,15 @@ export function join(code, cb) {
 //   samueljo/v2/_post/<id>     Anfragen und Antworten an genau diesen Spieler
 // Läuft auf allen Diensten gleichzeitig, damit sich alle sehen, auch wenn ein Dienst irgendwo gesperrt ist.
 // Der Raum-Code steht nie in der Liste; ihn bekommt nur, wessen Anfrage angenommen wurde.
-const BEAT_MS = 20000, STALE_MS = 100000, OLD_MS = 600000;
+// Lebenszeichen alle 20 s; ohne Lebenszeichen verschwindet jemand nach 50 s. Behaltene Einträge, die schon älter
+// als 60 s sind, stammen von geschlossenen Seiten: gar nicht erst zeigen und nach 2 Minuten beim Dienst löschen.
+const BEAT_MS = 20000, STALE_MS = 50000, OLD_MS = 60000, PURGE_MS = 120000;
 const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 // Callbacks: onList([{ id, n, st, p, mit }]), onPost(from, msg)
 export function presence(cb) {
   const id = randId(), links = new Map(), people = new Map(), seenPosts = new Set();
-  let me = null, stopped = true, run = 0, beat = null;
+  let me = null, stopped = true, run = 0, beat = null, tick = null;
 
   const list = () => {
     const now = Date.now(), out = [];
@@ -267,6 +271,7 @@ export function presence(cb) {
     const pid = topic.slice(pre.length);
     if (pid === id) return;
     const d = data && parseJson(data);
+    if (d && retained && Date.now() - d.at > PURGE_MS) links.get(url)?.publish(topic, '', true);
     if (!d || !clip(d.n, 16) || (retained && Math.abs(Date.now() - d.at) > OLD_MS)) {
       if (people.get(pid)?.delete(url)) { if (!people.get(pid).size) people.delete(pid); changed(); }
       return;
@@ -304,7 +309,8 @@ export function presence(cb) {
       if (!stopped) { links.forEach(say); return; }
       stopped = false; const mine = ++run;
       BROKERS.forEach(u => keepLink(u, mine));
-      beat = setInterval(() => { links.forEach(say); changed(); }, BEAT_MS);
+      beat = setInterval(() => { links.forEach(say); }, BEAT_MS);
+      tick = setInterval(changed, 5000);
     },
     post(to, msg) {
       const p = JSON.stringify({ ...msg, from: id, mid: randId() });
@@ -313,8 +319,8 @@ export function presence(cb) {
     // Abmelden (Seite wird geschlossen)
     stop() {
       if (stopped) return;
-      stopped = true; clearInterval(beat);
-      links.forEach(m => { m.publish(ROOT + '_online/' + id, '', true); m.close(); });
+      stopped = true; clearInterval(beat); clearInterval(tick);
+      links.forEach(m => { m.publish(ROOT + '_online/' + id, '', true); m.drop(); });
       links.clear(); people.clear();
     },
   };
