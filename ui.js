@@ -1,11 +1,11 @@
 // SamuelJo – Darstellung, Animationen, Bedienung (Antippen + Drag & Drop), Spielablauf gegen KI und online
-import * as G from './game.js?v=202612180018';
-import * as AI from './ai.js?v=202612180018';
-import * as NET from './net.js?v=202612180018';
+import * as G from './game.js?v=202612251457';
+import * as AI from './ai.js?v=202612251457';
+import * as NET from './net.js?v=202612251457';
 
 // Version: muss mit <meta name="build"> in index.html übereinstimmen (scripts/neue-version.mjs setzt beides).
 // Hat der Browser eine alte Seite mit neuem Code (oder umgekehrt) im Zwischenspeicher, einmal frisch laden.
-const BUILD = '202612180018';
+const BUILD = '202612251457';
 {
   const pageBuild = document.querySelector('meta[name=build]')?.content;
   if (pageBuild !== BUILD && sessionStorage.getItem('samueljo.reload') !== BUILD) {
@@ -22,6 +22,7 @@ const isClient = () => net?.role === 'client';
 const isHostGame = () => net?.role === 'host' && net.inGame;
 const HAND_ROT = 6, DISC_ROT = -2;
 let s = null, rot = [], prevUp = new Set(), fading = new Set(), endHold = new Set(), endShown = false, aiBusy = false, animating = false, resultShown = false;
+let solo = false; // läuft gerade ein Spiel gegen den Computer (nicht online)?
 let hide = {};   // während einer Animation ausgeblendete Elemente: {hand, discardTop, cell:'pi-i'}
 let level = localStorage.getItem('samueljo.level') || 'mittel';
 let myName = localStorage.getItem('samueljo.name') || '';
@@ -485,9 +486,10 @@ function menuScreen() {
       h('button', { className: 'primary', textContent: 'Gegen Computer', onclick: () => { setLevel(diff.value); start(+count.value); } }),
       h('button', { textContent: 'Online mit Freunden', onclick: onlineScreen }));
     // Läuft ein Spiel: zuerst „Zurück zum Tisch“, Verlauf und Raum-Code, danach die Optionen für ein neues Spiel
-    const top = [];
-    if (s && s.phase !== 'over') top.push(h('button', { className: 'primary', textContent: 'Zurück zum Tisch', onclick: closeOverlay }));
-    if (s?.log.length) {
+    const top = [], mine = s && (solo || net), running = mine && s.phase !== 'over';   // verlassene Online-Spiele zählen nicht
+    if (running) top.push(h('button', { className: 'primary', textContent: 'Zurück zum Tisch', onclick: closeOverlay }));
+    top.push(h('h3', { className: 'mh', textContent: 'Wer ist online' }), h('div', { className: 'who' }));
+    if (mine && s.log.length) {
       // Verlauf: was bisher passiert ist (neuestes oben)
       const log = h('ul', { className: 'log menulog' });
       for (const l of s.log.slice(0, 40)) { const li = document.createElement('li'); li.textContent = l; log.append(li); }
@@ -498,14 +500,15 @@ function menuScreen() {
       top.push(h('h3', { className: 'mh', textContent: 'Raum-Code' }), code);
       if (net.role === 'host') { const b = h('button', { textContent: inviteLabel() }); b.onclick = () => copyInvite(b); top.push(b); }
     }
-    if (s && s.phase !== 'over') {
+    if (running) {
       // Läuft ein Spiel: nur „Zurück zum Tisch“ ist grün, und Tippen neben das Blatt schliesst das Menü
       box.querySelector('button.primary').className = '';
       $('overlay').onclick = e => e.target === e.currentTarget && closeOverlay();
     }
-    if (top.length) box.querySelector('.row').before(...top, h('h3', { className: 'mh', textContent: 'Neues Spiel' }));
+    box.querySelector('.row').before(...top, h('h3', { className: 'mh', textContent: 'Neues Spiel' }));
     if (net) box.append(h('button', { className: 'ghost', textContent: 'Raum verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));
     box.append(h('button', { className: 'ghost', textContent: 'Name ändern', onclick: nameScreen }));
+    renderWho();
   });
 }
 
@@ -514,6 +517,7 @@ function start(n) {
   leaveOnline();
   const players = [{ name: myName }];
   for (let k = 0; k < n; k++) players.push({ name: n === 1 ? 'Computer' : AI_NAMES[k], isAI: true, level });
+  solo = true;
   begin(G.newGame(players));
   s.players.forEach((p, pi) => p.isAI && AI.chooseSetupFlips().forEach(i => G.setupFlip(s, pi, i)));
   render();
@@ -634,6 +638,7 @@ const inviteLink = code => location.origin + location.pathname + '?raum=' + code
 function leaveOnline() {
   if (!net) return;
   net.link?.destroy();
+  waitingForCode.forEach(id => people.post(id, { t: 'no', busy: true })); waitingForCode = [];
   net = null; ME = 0; clearPending();
   if (location.search.includes('raum=')) history.replaceState(null, '', location.pathname);
   renderOnlinePanel();
@@ -656,8 +661,9 @@ function onlineScreen() {
       h('div', { className: 'or', textContent: 'oder einem Raum beitreten' }),
       h('label', { htmlFor: 'codeInput', textContent: 'Raum-Code' }), input, err,
       h('button', { textContent: 'Beitreten', onclick: go }),
-      h('button', { className: 'ghost', textContent: 'Zurück', onclick: menuScreen }));
-    setTimeout(() => input.focus(), 50);
+      h('button', { className: 'ghost', textContent: 'Zurück', onclick: menuScreen }),
+      h('h3', { className: 'mh', textContent: 'Wer ist online' }), h('div', { className: 'who' }));
+    renderWho();
   });
 }
 
@@ -716,7 +722,7 @@ function createRoom() {
   try {
     const mine = net;
     net.link = NET.host({
-      onReady: code => { if (net !== mine) return; net.code = code; renderOnlinePanel(); if (!net.inGame) lobbyScreen(); },
+      onReady: code => { if (net !== mine) return; net.code = code; renderOnlinePanel(); if (!net.inGame) lobbyScreen(); sendCodes(); },
       onJoin: () => {},
       onData: (id, d) => net === mine && hostData(id, d),
       onLeave: id => net === mine && hostLeave(id),
@@ -787,7 +793,7 @@ function hostStartGame() {
   if (!net || net.role !== 'host') return;
   net.seats = net.seats.filter(x => x.kind !== 'human' || x.connected);
   if (net.seats.length < 2) { lobbyScreen(); return; }
-  net.inGame = true;
+  net.inGame = true; solo = false;
   begin(G.newGame(net.seats.map(x => ({ name: x.name, isAI: x.kind === 'ai', level }))));
   s.players.forEach((p, pi) => p.isAI && AI.chooseSetupFlips().forEach(i => G.setupFlip(s, pi, i)));
   s.log.unshift('Online-Spiel gestartet.');
@@ -910,7 +916,7 @@ const fromSnap = st => ({ ...st, deck: Array(st.deckN).fill(null), lastLines: []
 async function clientStep(d) {
   if (d.t === 'lobby') { if (!net.inGame) clientLobby(d); return; }
   if (d.t === 'start') {
-    net.inGame = true; ME = d.me; autoRetries = 0;
+    net.inGame = true; solo = false; ME = d.me; autoRetries = 0;
     begin(fromSnap(d.state), d.rot);
     renderOnlinePanel();
     return;
@@ -955,10 +961,128 @@ function clientLobby(d) {
       li.append(nm); list.append(li);
     });
     const host = d.players.find(x => x.host)?.name || 'der Host';
+    if (net) net.hostName = host;
     const p = h('p'); p.textContent = `Du bist drin! Warte, bis ${host} das Spiel startet.`;
     box.append(h('h1', { textContent: 'Raum' }), p, code, list,
       h('button', { className: 'ghost', textContent: 'Raum verlassen', onclick: () => { leaveOnline(); menuScreen(); } }));
   });
+}
+
+// ---------- Wer ist online: Liste, Anfragen, Annehmen/Ablehnen ----------
+const ASK_MS = 45000;            // so lange bleibt eine Anfrage offen
+let who = [];                    // andere Spieler: { id, n, st, p, mit }
+const asked = new Map();         // von mir gestellte Anfragen: id -> 'wait' | Text der Antwort
+const askTimers = new Map();
+let incoming = [];               // Anfragen an mich: { id, n, timer }
+let waitingForCode = [];         // angenommen, Raum wird noch erstellt
+
+const people = NET.presence({ onList: l => { who = l; renderWho(); }, onPost });
+
+function myStatus() {
+  const others = () => (s?.players || []).filter((_, k) => k !== ME).map(p => p.name).join(', ').slice(0, 60);
+  if (net?.role === 'host') return net.inGame ? { st: 'spiel', p: 0, mit: others() } : { st: 'raum', p: net.seats.length, mit: '' };
+  if (net) return net.inGame ? { st: 'spiel', p: 0, mit: others() } : { st: 'gast', p: 0, mit: net.hostName || '' };
+  return { st: solo && s && s.phase !== 'over' ? 'ki' : 'menu', p: 0, mit: '' };
+}
+const canBeAsked = () => !net || (net.role === 'host' && !net.inGame && net.seats.length < 4);
+const statusText = x => ({
+  ki: 'spielt gegen den Computer', raum: `hat einen Raum offen (${x.p} von 4)`,
+  spiel: x.mit ? `spielt online mit ${x.mit}` : 'spielt online', gast: x.mit ? `wartet im Raum von ${x.mit}` : 'wartet in einem Raum',
+}[x.st] || 'ist im Menü');
+
+let lastStatus = '';
+function tellStatus() {
+  if (!myName) return;
+  const me = { n: myName, ...myStatus() }, str = JSON.stringify(me);
+  if (str === lastStatus) return;
+  lastStatus = str; people.set(me); renderWho();
+}
+setInterval(tellStatus, 1000);
+addEventListener('pagehide', () => { people.stop(); lastStatus = ''; });
+addEventListener('pageshow', tellStatus);
+
+function renderWho() {
+  const badge = $('whoCount'); badge.hidden = !who.length; badge.textContent = who.length;
+  // Nur neu zeichnen, wenn sich etwas geändert hat (sonst verschwindet ein Knopf unter dem Finger)
+  const sig = JSON.stringify([who.map(x => [x.id, x.n, x.st, x.p, x.mit]), [...asked], !!net]);
+  document.querySelectorAll('.who').forEach(box => {
+    if (box.sig === sig) return;
+    box.sig = sig;
+    if (!who.length) { box.replaceChildren(h('div', { className: 'note', textContent: 'Gerade ist sonst niemand online.' })); return; }
+    box.replaceChildren(...who.map(x => {
+      const name = h('b'); name.textContent = x.n;
+      const st = h('small'); st.textContent = asked.has(x.id) && asked.get(x.id) !== 'wait' ? asked.get(x.id) : statusText(x);
+      const row = h('div', { className: 'person' }, h('div', { className: 'pinfo' }, name, st));
+      const free = ['menu', 'ki'].includes(x.st) || (x.st === 'raum' && x.p < 4);
+      if (asked.get(x.id) === 'wait') row.append(h('button', { className: 'mini', textContent: 'Abbrechen', onclick: () => cancelAsk(x.id) }));
+      else if (free && !net) row.append(h('button', { className: 'mini primary', textContent: x.st === 'raum' ? 'Beitreten' : 'Anfragen', onclick: () => ask(x.id) }));
+      if (asked.get(x.id) === 'wait') st.textContent = 'Warte auf Antwort …';
+      return row;
+    }));
+  });
+}
+
+// --- Ich frage an ---
+function ask(id) {
+  // Immer nur eine offene Anfrage, sonst könnten zwei gleichzeitig angenommen werden
+  for (const [k, v] of asked) if (v === 'wait') cancelAsk(k);
+  asked.set(id, 'wait'); people.post(id, { t: 'ask', n: myName });
+  clearTimeout(askTimers.get(id));
+  askTimers.set(id, setTimeout(() => { people.post(id, { t: 'cancel' }); answer(id, 'hat nicht geantwortet'); }, ASK_MS + 10000));
+  renderWho();
+}
+function cancelAsk(id) { clearTimeout(askTimers.get(id)); asked.delete(id); people.post(id, { t: 'cancel' }); renderWho(); }
+function answer(id, text) {
+  clearTimeout(askTimers.get(id)); asked.set(id, text); renderWho();
+  askTimers.set(id, setTimeout(() => { asked.delete(id); renderWho(); }, 6000));
+}
+
+// --- Post von anderen (nie als HTML einfügen, nur erwartete Nachrichten annehmen) ---
+function onPost(from, d) {
+  if (d.t === 'ask') {
+    const n = String(d.n || '').trim().slice(0, 16) || 'Gast';
+    if (!canBeAsked()) return people.post(from, { t: 'no', busy: true });
+    if (incoming.some(x => x.id === from) || incoming.length >= 5) return;
+    incoming.push({ id: from, n, timer: setTimeout(() => dropAsk(from), ASK_MS) });
+    return renderAsks();
+  }
+  if (d.t === 'cancel') { waitingForCode = waitingForCode.filter(x => x !== from); return dropAsk(from); }
+  if (asked.get(from) !== 'wait') return;
+  if (d.t === 'no') return answer(from, d.busy ? 'ist gerade besetzt' : 'hat abgelehnt');
+  if (d.t === 'yes') {
+    const code = NET.cleanCode(d.code);
+    clearTimeout(askTimers.get(from)); asked.delete(from);
+    if (NET.validCode(code) && !net) joinRoom(code);
+    renderWho();
+  }
+}
+
+// --- Ich werde angefragt ---
+function dropAsk(id) {
+  incoming = incoming.filter(x => { if (x.id === id) clearTimeout(x.timer); return x.id !== id; });
+  renderAsks();
+}
+function renderAsks() {
+  $('asks').replaceChildren(...incoming.map(x => {
+    const t = h('p'); const b = h('b'); b.textContent = x.n;
+    t.append(b, net ? ' möchte deinem Raum beitreten.' : ' möchte mit dir spielen.');
+    if (!net && myStatus().st === 'ki') t.append(h('small', { textContent: 'Wenn du annimmst, endet dein Spiel gegen den Computer.' }));
+    return h('div', { className: 'ask' }, t, h('div', { className: 'row' },
+      h('button', { textContent: 'Ablehnen', onclick: () => { people.post(x.id, { t: 'no' }); dropAsk(x.id); } }),
+      h('button', { className: 'primary', textContent: 'Annehmen', onclick: () => accept(x.id) })));
+  }));
+}
+function accept(id) {
+  dropAsk(id);
+  if (!canBeAsked()) return people.post(id, { t: 'no', busy: true });
+  waitingForCode.push(id);
+  if (!net) { for (const [k, v] of asked) if (v === 'wait') cancelAsk(k); createRoom(); } else sendCodes();
+  renderAsks();
+}
+function sendCodes() {
+  if (net?.role !== 'host' || !net.code) return;
+  waitingForCode.forEach(id => people.post(id, { t: 'yes', code: net.code }));
+  waitingForCode = [];
 }
 
 // ---------- Start ----------

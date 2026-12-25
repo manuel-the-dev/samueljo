@@ -36,6 +36,9 @@ Keine Original-Muster, kein Logo und kein Schriftzug „Skyjo“ übernehmen.
   HiveMQ, Ersatz EMQX). Raum-Code, Host/Client, Herzschlag. Nicht zurück auf PeerJS/WebRTC wechseln: Direktverbindungen
   scheitern zwischen Geräten (Schul-WLAN, Mobilfunk), kostenlose TURN-Server liefern keine Relay-Kandidaten (geprüft 17.12.2026). Spielablauf online steht in `ui.js` (Abschnitt „Online“).
 
+- Anwesenheit („Wer ist online“): `presence()` in net.js (behaltene Nachrichten unter `samueljo/v2/_online/<id>`, Anfragen über
+  `_post/<id>`), Oberfläche in ui.js (Abschnitt „Wer ist online“). Raum-Codes nie in die Liste schreiben.
+
 ## Konventionen
 - Texte im Spiel und Kommentare auf Deutsch (Schweizer Schreibweise mit „ss“).
 - Namen anderer Spieler immer per `textContent` einfügen, nie als HTML.

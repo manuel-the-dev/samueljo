@@ -10,7 +10,7 @@ Browser-Kartenspiel mit eigener Grafik (Regeln ähnlich wie Skyjo). Reines HTML/
 - Ein Zug: Karte vom Stapel ziehen und mit einer eigenen tauschen **oder** ablegen und eine verdeckte Karte aufdecken.
   Oder die oberste Ablagekarte nehmen und zwingend tauschen.
 - Linien: Eine Spalte mit 3 gleichen offenen Karten oder eine Reihe mit 4 gleichen verschwindet.
-  Ist schon eine Spalte weg, reichen in einer Reihe die 3 übrigen gleichen Karten.
+  Fehlen in einer Reihe oder Spalte schon Karten, reicht es, wenn alle übrigen (mindestens 2) gleich sind.
 - Sobald jemand alle Karten aufgedeckt hat, ist das Spiel vorbei. Die niedrigste Summe gewinnt.
 - Ist der Stapel leer, wird die Ablage (ausser der obersten Karte) neu gemischt.
 

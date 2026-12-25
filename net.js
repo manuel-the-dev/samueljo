@@ -228,3 +228,94 @@ export function join(code, cb) {
     destroy() { if (dead) return; dead = true; clearInterval(timer); send({ t: 'bye' }); const mm = m; setTimeout(() => mm?.close(), 200); },
   };
 }
+
+// ---------- Wer ist online? ----------
+// Jeder Spieler meldet sich mit Name und Status (behaltene Nachricht, wird beim Weggehen automatisch gelöscht):
+//   samueljo/v2/_online/<id>   { n: Name, st: Status, p: Plätze belegt, mit: Mitspieler, at: Zeit }
+//   samueljo/v2/_post/<id>     Anfragen und Antworten an genau diesen Spieler
+// Läuft auf allen Diensten gleichzeitig, damit sich alle sehen, auch wenn ein Dienst irgendwo gesperrt ist.
+// Der Raum-Code steht nie in der Liste; ihn bekommt nur, wessen Anfrage angenommen wurde.
+const BEAT_MS = 20000, STALE_MS = 100000, OLD_MS = 600000;
+const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// Callbacks: onList([{ id, n, st, p, mit }]), onPost(from, msg)
+export function presence(cb) {
+  const id = randId(), links = new Map(), people = new Map(), seenPosts = new Set();
+  let me = null, stopped = true, run = 0, beat = null;
+
+  const list = () => {
+    const now = Date.now(), out = [];
+    for (const [pid, per] of people) {
+      for (const [url, x] of per) if (now - x.seen > STALE_MS) per.delete(url);
+      if (!per.size) { people.delete(pid); continue; }
+      out.push({ id: pid, ...[...per.values()].sort((a, b) => b.info.at - a.info.at)[0].info });
+    }
+    return out.sort((a, b) => a.n.localeCompare(b.n)).slice(0, 50);
+  };
+  const changed = () => cb.onList(list());
+  const say = m => me && m.publish(ROOT + '_online/' + id, JSON.stringify({ ...me, at: Date.now() }), true);
+
+  const onMessage = url => (topic, data, retained) => {
+    if (topic === ROOT + '_post/' + id) {
+      const d = parseJson(data);
+      if (!d || typeof d.from !== 'string' || typeof d.mid !== 'string' || seenPosts.has(d.mid)) return;
+      seenPosts.add(d.mid); cb.onPost(d.from.slice(0, 40), d);
+      return;
+    }
+    const pre = ROOT + '_online/';
+    if (!topic.startsWith(pre)) return;
+    const pid = topic.slice(pre.length);
+    if (pid === id) return;
+    const d = data && parseJson(data);
+    if (!d || !clip(d.n, 16) || (retained && Math.abs(Date.now() - d.at) > OLD_MS)) {
+      if (people.get(pid)?.delete(url)) { if (!people.get(pid).size) people.delete(pid); changed(); }
+      return;
+    }
+    if (!people.has(pid)) { if (people.size >= 200) return; people.set(pid, new Map()); }
+    people.get(pid).set(url, { seen: Date.now(),
+      info: { n: clip(d.n, 16), st: clip(d.st, 10), p: Math.min(4, Math.max(0, d.p | 0)), mit: clip(d.mit, 60), at: +d.at || 0 } });
+    changed();
+  };
+
+  const keepLink = async (url, mine) => {
+    for (let k = 0; !stopped && run === mine; k++) {
+      const m = new Mqtt(url);
+      try {
+        await m.connect({ will: { topic: ROOT + '_online/' + id, payload: '', retain: true } });
+        if (stopped || run !== mine) { m.close(); return; }
+        k = 0;
+        const down = new Promise(res => (m.onDown = res));
+        m.onMessage = onMessage(url); links.set(url, m);
+        m.subscribe(ROOT + '_post/' + id); m.subscribe(ROOT + '_online/+'); say(m);
+        await down;
+        links.delete(url);
+        for (const per of people.values()) per.delete(url);
+        if (!stopped && run === mine) changed();
+      } catch { /* später nochmal */ }
+      await sleep(Math.min(30000, 2000 * (k + 1)));
+    }
+  };
+
+  return {
+    id,
+    // Eigenen Status setzen; der erste Aufruf meldet an
+    set(info) {
+      me = info;
+      if (!stopped) { links.forEach(say); return; }
+      stopped = false; const mine = ++run;
+      BROKERS.forEach(u => keepLink(u, mine));
+      beat = setInterval(() => { links.forEach(say); changed(); }, BEAT_MS);
+    },
+    post(to, msg) {
+      const p = JSON.stringify({ ...msg, from: id, mid: randId() });
+      links.forEach(m => m.publish(ROOT + '_post/' + to, p));
+    },
+    // Abmelden (Seite wird geschlossen)
+    stop() {
+      if (stopped) return;
+      stopped = true; clearInterval(beat);
+      links.forEach(m => { m.publish(ROOT + '_online/' + id, '', true); m.close(); });
+      links.clear(); people.clear();
+    },
+  };
+}

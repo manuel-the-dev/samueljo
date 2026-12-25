@@ -18,8 +18,14 @@ assert.deepEqual(G.clearLines(g, []).sort((a,b)=>a-b), [1,2,3]);
 // … aber nicht, solange eine davon verdeckt ist
 g = [1,6,6,6, 2,3,4,5, 9,8,7,0].map(v => cell(v)); [0,4,8].forEach(k => (g[k].gone = true)); g[2].up = false;
 assert.equal(G.clearLines(g, []).length, 0);
-// Spalte mit nur noch 2 Karten zählt nicht
+// Spalte mit nur noch 2 gleichen Karten wird abgeräumt
 g = [4,1,2,3, 4,5,6,7, 9,9,9,9].map(v => cell(v)); [8,9,10,11].forEach(k => (g[k].gone = true));
+assert.deepEqual(G.clearLines(g, []).sort((a,b)=>a-b), [0,4]);
+// Reihe mit nur noch 2 gleichen Karten auch
+g = [1,2,6,6, 1,2,4,5, 1,2,7,0].map(v => cell(v)); [0,4,8,1,5,9].forEach(k => (g[k].gone = true));
+assert.deepEqual(G.clearLines(g, []).sort((a,b)=>a-b), [2,3]);
+// … eine einzelne übrige Karte bleibt liegen
+g = [1,2,3,6, 1,2,3,5, 1,2,3,0].map(v => cell(v)); [0,4,8,1,5,9,2,6,10].forEach(k => (g[k].gone = true));
 assert.equal(G.clearLines(g, []).length, 0);
 // Spielende: nach dem Umdrehen werden Linien noch abgeräumt und zählen nicht
 {

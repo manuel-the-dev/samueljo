@@ -105,3 +105,12 @@ Claude: zu Beginn lesen, nach jedem Arbeitsschritt aktualisieren und mit hochlad
   Ablegen + Aufdecken bleibt Regel (wer eine gezogene Karte ablegt, deckt auf).
 - Messung: `node tests/zuege.mjs` (Zugarten), `node tests/duell.mjs 1500` (Leicht/Mittel 28 %, Mittel/Schwer 42 %, Leicht/Schwer 26 %).
 
+## Wer ist online + Reihen-Regel (25. Dezember 2026)
+- Regel: Reihe/Spalte verschwindet, wenn alle noch liegenden Karten offen und gleich sind, egal wie viele (mindestens 2).
+- „Wer ist online“ im Menü, auf der Online-Seite und in der Seitenleiste: Name und Status aller Spieler mit offener Seite
+  (Menü, gegen Computer, Raum offen, wartet, spielt online mit …). Zahl der anderen als Punkt am Menü-Knopf.
+- „Anfragen“/„Beitreten“ schickt eine Anfrage, die andere Person kann annehmen oder ablehnen (45 s Zeit). Annehmen erstellt bei
+  Bedarf einen Raum (ein Computer-Spiel endet dann) und holt die anfragende Person herein. Laufende Online-Spiele: kein Beitritt.
+- Namen und Status laufen über den öffentlichen Nachrichten-Dienst, sind also für alle auf der Seite sichtbar (so gewünscht).
+- Getestet mit 3 Tabs: ablehnen, annehmen, dritter tritt bei, Spielstart, Seite schliessen.
+- style.css hat jetzt auch eine Versionsnummer in index.html.
